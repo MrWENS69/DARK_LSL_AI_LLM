@@ -1,4 +1,4 @@
-// Generated from secondlife/lsl-definitions commit e0cdd24d8606 (2026-10-17) by update_builtins.py
+// Generated from secondlife/lsl-definitions commit 680dd394246e (2026-12-03) by update_builtins.py
 integer llAbs( integer val )
 float llAcos( float val )
 void llAddToLandBanList( key avatar, float hours )
@@ -78,7 +78,7 @@ rotation llEuler2Rot( vector vec )
 void llEvade( key target, list options )
 void llExecCharacterCmd( integer command, list options )
 float llFabs( float val )
-key llFindNotecardTextCount( string notecardname, string pattern, list options )
+key llFindNotecardTextCount( string name, string pattern, list options )
 list llFindNotecardTextSync( string name, string pattern, integer start, integer count, list options )
 void llFleeFrom( vector position, float distance, list options )
 integer llFloor( float val )
@@ -1365,6 +1365,7 @@ const integer REZ_FLAGS = 1
 const integer REZ_FLAG_BLOCK_GRAB_OBJECT = 0x0080
 const integer REZ_FLAG_DIE_ON_COLLIDE = 0x0008
 const integer REZ_FLAG_DIE_ON_NOENTRY = 0x0010
+const integer REZ_FLAG_DIE_ON_NO_REZZER = 0x0100
 const integer REZ_FLAG_NO_COLLIDE_FAMILY = 0x0040
 const integer REZ_FLAG_NO_COLLIDE_OWNER = 0x0020
 const integer REZ_FLAG_PHANTOM = 0x0004
@@ -1425,14 +1426,21 @@ const integer SIT_NO_SIT_TARGET = -3
 const integer SIT_OK = 1
 const integer SKY_ABSORPTION_CONFIG = 16
 const integer SKY_AMBIENT = 0
+const integer SKY_AMBIENT_SKY_SATURATION = 25
 const integer SKY_BLUE = 22
 const integer SKY_CLOUDS = 2
 const integer SKY_CLOUD_TEXTURE = 19
+const integer SKY_COLORGRADE_LUT = 33
 const integer SKY_DENSITY_PROFILE_COUNTS = 3
 const integer SKY_DOME = 4
 const integer SKY_GAMMA = 5
 const integer SKY_GLOW = 6
 const integer SKY_HAZE = 23
+const integer SKY_HDR_MAX = 28
+const integer SKY_HDR_MIN = 29
+const integer SKY_HDR_OFFSET = 27
+const integer SKY_HDR_TONEMAPPER = 30
+const integer SKY_HDR_TONEMAPPER_AMOUNT = 31
 const integer SKY_LIGHT = 8
 const integer SKY_MIE_CONFIG = 17
 const integer SKY_MOON = 9
@@ -1443,9 +1451,14 @@ const integer SKY_REFLECTION_PROBE_AMBIANCE = 24
 const integer SKY_REFRACTION = 11
 const integer SKY_STAR_BRIGHTNESS = 13
 const integer SKY_SUN = 14
+const integer SKY_SUN_BRIGHTNESS = 26
 const integer SKY_SUN_TEXTURE = 21
 const integer SKY_TEXTURE_DEFAULTS = 1
+const integer SKY_TONEMAPPER_ACES = 1
+const integer SKY_TONEMAPPER_LUT = 2
+const integer SKY_TONEMAPPER_PBR_NEUTRAL = 0
 const integer SKY_TRACKS = 15
+const integer SKY_VERSION = 32
 const integer SMOOTH = 0x10
 const integer SOUND_LOOP = 0x01
 const integer SOUND_PLAY = 0x00
@@ -1458,6 +1471,7 @@ const integer STATUS_BOUNDS_ERROR = 1002
 const integer STATUS_CAST_SHADOWS = 0x200
 const integer STATUS_DIE_AT_EDGE = 0x80
 const integer STATUS_DIE_AT_NO_ENTRY = 0x800
+const integer STATUS_DIE_ON_NO_REZZER = 0x1000
 const integer STATUS_INTERNAL_ERROR = 1999
 const integer STATUS_MALFORMED_PARAMS = 1000
 const integer STATUS_NOT_FOUND = 1003
