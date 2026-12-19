@@ -69,15 +69,14 @@ jobs:
 
   python38:
     name: lslcheck and lsltest on Python 3.8
-    runs-on: ubuntu-22.04          # setup-python has no Python 3.8 build on ubuntu-latest
+    runs-on: ubuntu-latest
+    # official image, pinned by digest: runner images drop old Python builds over time (#41)
+    container: python:3.8@sha256:d411270700143fa2683cc8264d9fa5d3279fd3b6afff62ae81ea2f9d070e390c
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
-        with:
-          python-version: "3.8"
       - name: The Python side on the oldest supported version (no lslint binary, so its tests skip)
         run: |
           python --version
