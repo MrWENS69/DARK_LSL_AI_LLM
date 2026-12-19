@@ -4,8 +4,8 @@
 Designed for scripted use (CI, editors, AI coding assistants): one line per
 finding in GCC style, a one-line summary, a meaningful exit code, and an
 optional JSON mode. When no lslint binary is available, the one published
-for this platform on the project's GitHub releases is downloaded once and
-cached.
+for this platform on the project's GitHub releases is downloaded and cached,
+and replaced when another release becomes the latest.
 
 Usage:
     python lslcheck.py script.lsl
@@ -20,8 +20,9 @@ not found or crashed.
 
 The lslint binary is looked up in this order: --lslint, the LSLINT environment
 variable, lslint(.exe) next to this script, PATH, the download cache, and
-finally a download from the latest GitHub release (disable with
---no-download or LSLCHECK_NO_DOWNLOAD=1).
+finally a download from the latest GitHub release. A cached binary is checked
+against the latest release at most once a day. --no-download or
+LSLCHECK_NO_DOWNLOAD=1 turns off both the download and the check.
 """
 
 import argparse
@@ -35,12 +36,14 @@ import shutil
 import stat
 import subprocess
 import sys
+import time
 import urllib.request
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.environ.get("LSLCHECK_REPO", "MrWENS69/DARK_LSL_AI_LLM")
 BINARY = "lslint.exe" if os.name == "nt" else "lslint"
+CHECK_EVERY = 24 * 3600   # seconds between two looks at the latest release while a binary is cached
 
 MESSAGE_RE = re.compile(
     r"^\s*(?P<level>ERROR|WARN|INFO)::\s*"
@@ -107,16 +110,23 @@ def fetch(url):
         return resp.read()
 
 
-def download_binary(log):
-    """Download the latest release binary for this platform into the cache."""
+def latest_release(log):
+    """The latest release of REPO, or None when it cannot be read."""
+    try:
+        return json.loads(fetch("https://api.github.com/repos/%s/releases/latest" % REPO))
+    except Exception as exc:  # network, 404 when no release yet, bad JSON
+        log("cannot query releases of %s: %s" % (REPO, exc))
+        return None
+
+
+def download_binary(log, release=None):
+    """Download the binary of a release (the latest by default) for this platform into the cache."""
     suffix = platform_asset()
     if not suffix:
         log("no prebuilt lslint for %s %s" % (platform.system(), platform.machine()))
         return None
-    try:
-        release = json.loads(fetch("https://api.github.com/repos/%s/releases/latest" % REPO))
-    except Exception as exc:  # network, 404 when no release yet, bad JSON
-        log("cannot query releases of %s: %s" % (REPO, exc))
+    release = release or latest_release(log)
+    if not release:
         return None
     tag = release.get("tag_name", "")
     assets = {a["name"]: a["browser_download_url"] for a in release.get("assets", [])}
@@ -163,6 +173,30 @@ def download_binary(log):
     return target
 
 
+def refresh_cached(cached, log):
+    """The cached binary, or the latest release's binary when another release is the latest.
+
+    The latest release is looked up at most once every CHECK_EVERY seconds, the
+    time of the last look being the modification time of a stamp file in the
+    cache. Offline, or when the download fails, the cached binary is kept.
+    """
+    stamp = os.path.join(cache_dir(), "last-check")
+    try:
+        if 0 <= time.time() - os.path.getmtime(stamp) < CHECK_EVERY:
+            return cached
+    except OSError:
+        pass  # never looked yet
+    try:
+        with open(stamp, "w"):
+            pass  # stamped before the look: an unreachable GitHub costs one try a day, not one per run
+    except OSError:
+        pass
+    release = latest_release(log)
+    if not release or release.get("tag_name") == os.path.basename(os.path.dirname(cached)):
+        return cached
+    return download_binary(log, release) or cached
+
+
 def find_lslint(explicit, allow_download, log):
     # An explicit choice is final: a typo must not fall back to another binary.
     for label, cand in (("--lslint", explicit), ("LSLINT", os.environ.get("LSLINT"))):
@@ -181,7 +215,7 @@ def find_lslint(explicit, allow_download, log):
         return found
     found = cached_binary()
     if found:
-        return found
+        return refresh_cached(found, log) if allow_download else found
     if allow_download:
         return download_binary(log)
     return None
@@ -384,7 +418,7 @@ def main(argv=None):
     ap.add_argument("--no-side-effects", dest="side_effects", action="store_false",
                     help="disable the -s checks (side effects in && / ||, writes across siblings), on by default")
     ap.add_argument("--no-download", action="store_true",
-                    help="never download the binary from GitHub releases")
+                    help="never download the binary from GitHub releases, nor check a cached one against them")
     for short, long_, help_ in PASSTHROUGH:
         ap.add_argument(short, long_, dest=dest_name(long_), action="store_true", help=help_)
     args = ap.parse_args(argv)

@@ -94,7 +94,7 @@ exit codes. Both get builtins that match the live grid.
   `--json`, `--strict`, exit codes, `-s` on by default. Installable with `uvx`
   or `pipx`; downloads and caches the release binary for the platform when
   none is installed, after checking its SHA-256 against the release's
-  `SHA256SUMS.txt`.
+  `SHA256SUMS.txt`, and replaces it when a new release comes out.
 - **`lsltest`**, LSL unit tests outside Second Life: a Python interpreter
   with LSL semantics (strict types, 32-bit integers, truncating division,
   both operands of `&&` / `||` evaluated right to left, single-precision
@@ -131,8 +131,10 @@ uvx --from git+https://github.com/MrWENS69/DARK_LSL_AI_LLM lslcheck script.lsl
 
 `lslcheck` finds `lslint` next to it, on `PATH`, or downloads the binary
 published for your platform (Windows x64, Linux x64, macOS Intel and Apple
-Silicon) from the latest release, verifies its SHA-256 and caches it. No
-Visual C++ runtime, no Homebrew, nothing to install by hand.
+Silicon) from the latest release, verifies its SHA-256 and caches it. At
+most once a day it looks for a new release and replaces the cached binary
+when there is one. No Visual C++ runtime, no Homebrew, nothing to install by
+hand.
 
 From a clone:
 

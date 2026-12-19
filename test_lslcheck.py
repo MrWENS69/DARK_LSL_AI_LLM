@@ -10,6 +10,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
@@ -94,6 +95,82 @@ class FindBinaryTest(unittest.TestCase):
                 del os.environ["LSLINT"]
             else:
                 os.environ["LSLINT"] = env
+
+
+class CacheRefreshTest(unittest.TestCase):
+    """A cached binary follows the latest release, looked up at most once a day (#43)."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.cache = tmp.name
+        patcher = mock.patch.object(lslcheck, "cache_dir", return_value=self.cache)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        os.makedirs(os.path.join(self.cache, "v1.3.0"))
+        self.cached = os.path.join(self.cache, "v1.3.0", lslcheck.BINARY)
+        open(self.cached, "wb").close()
+        self.stamp = os.path.join(self.cache, "last-check")
+
+    def stamp_at(self, when):
+        open(self.stamp, "w").close()
+        os.utime(self.stamp, (when, when))
+
+    def refresh(self, release, downloaded=None):
+        with mock.patch.object(lslcheck, "latest_release", return_value=release) as latest, \
+                mock.patch.object(lslcheck, "download_binary", return_value=downloaded) as download:
+            found = lslcheck.refresh_cached(self.cached, lambda _: None)
+        return found, latest, download
+
+    def test_a_recent_look_stays_offline(self):
+        self.stamp_at(time.time() - 60)
+        found, latest, _ = self.refresh({"tag_name": "v1.3.1"})
+        self.assertEqual(found, self.cached)
+        latest.assert_not_called()
+
+    def test_an_old_or_future_look_looks_again(self):
+        for when in (time.time() - lslcheck.CHECK_EVERY - 60, time.time() + 3600):
+            self.stamp_at(when)
+            _, latest, _ = self.refresh({"tag_name": "v1.3.0"})
+            latest.assert_called_once()
+            self.assertLess(abs(time.time() - os.path.getmtime(self.stamp)), 60)
+
+    def test_same_release_keeps_the_cached_binary(self):
+        found, _, download = self.refresh({"tag_name": "v1.3.0"})
+        self.assertEqual(found, self.cached)
+        download.assert_not_called()
+        self.assertTrue(os.path.isfile(self.stamp))
+
+    def test_another_latest_release_is_downloaded(self):
+        release, new = {"tag_name": "v1.3.1"}, os.path.join(self.cache, "v1.3.1", lslcheck.BINARY)
+        found, _, download = self.refresh(release, downloaded=new)
+        self.assertEqual(found, new)
+        download.assert_called_once_with(mock.ANY, release)
+
+    def test_offline_or_a_failed_download_keeps_the_cached_binary(self):
+        for release in (None, {"tag_name": "v1.3.1"}):
+            if os.path.exists(self.stamp):
+                os.remove(self.stamp)
+            found, _, _ = self.refresh(release, downloaded=None)
+            self.assertEqual(found, self.cached)
+            self.assertTrue(os.path.isfile(self.stamp))
+
+    def test_download_uses_the_release_it_is_given(self):
+        logs = []
+        with mock.patch.object(lslcheck, "latest_release") as latest, \
+                mock.patch.object(lslcheck, "platform_asset", return_value="win64"):
+            self.assertIsNone(lslcheck.download_binary(logs.append, {"tag_name": "v9.9.9", "assets": []}))
+        latest.assert_not_called()
+        self.assertEqual(logs, ["release v9.9.9 has no asset for win64"])
+
+    def test_find_lslint_checks_the_cache_only_when_downloads_are_allowed(self):
+        with mock.patch.object(lslcheck, "HERE", self.cache), \
+                mock.patch.object(lslcheck.shutil, "which", return_value=None), \
+                mock.patch.dict(os.environ, {"LSLINT": ""}), \
+                mock.patch.object(lslcheck, "refresh_cached", return_value="refreshed") as refresh:
+            self.assertEqual(lslcheck.find_lslint(None, False, lambda _: None), self.cached)
+            refresh.assert_not_called()
+            self.assertEqual(lslcheck.find_lslint(None, True, lambda _: None), "refreshed")
 
 
 DOC_FIXTURE = {
