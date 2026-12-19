@@ -69,7 +69,7 @@ jobs:
 
   python38:
     name: lslcheck and lsltest on Python 3.8
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04          # setup-python has no Python 3.8 build on ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
