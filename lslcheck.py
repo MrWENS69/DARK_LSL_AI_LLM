@@ -138,7 +138,7 @@ def download_binary(log, release=None):
     if "SHA256SUMS.txt" not in assets:
         log("release %s has no SHA256SUMS.txt, refusing to install an unverified binary" % tag)
         return None
-    if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", tag) or ".." in tag:
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", tag) or ".." in tag:
         log("release tag %r is not a safe directory name" % tag)
         return None
     log("downloading lslint %s (%s)" % (tag, name))
@@ -164,7 +164,7 @@ def download_binary(log, release=None):
             log("%s does not contain %s" % (name, BINARY))
             return None
         target = os.path.join(target_dir, BINARY)
-        partial = target + ".part"
+        partial = "%s.%d.part" % (target, os.getpid())   # two runs at once never share a file
         with archive.open(members[0]) as src, open(partial, "wb") as dst:
             shutil.copyfileobj(src, dst)
     os.chmod(partial, os.stat(partial).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
@@ -178,9 +178,10 @@ def refresh_cached(cached, log):
 
     The latest release is looked up at most once every CHECK_EVERY seconds, the
     time of the last look being the modification time of a stamp file in the
-    cache. Offline, or when the download fails, the cached binary is kept.
+    cache (no tag can be named like it). Offline, when the download or the
+    install fails, or when the cache cannot be written, the cached binary is kept.
     """
-    stamp = os.path.join(cache_dir(), "last-check")
+    stamp = os.path.join(cache_dir(), ".last-check")
     try:
         if 0 <= time.time() - os.path.getmtime(stamp) < CHECK_EVERY:
             return cached
@@ -189,12 +190,17 @@ def refresh_cached(cached, log):
     try:
         with open(stamp, "w"):
             pass  # stamped before the look: an unreachable GitHub costs one try a day, not one per run
+        os.utime(stamp, None)
     except OSError:
-        pass
+        return cached  # a read-only cache could not take a new binary anyway
     release = latest_release(log)
     if not release or release.get("tag_name") == os.path.basename(os.path.dirname(cached)):
         return cached
-    return download_binary(log, release) or cached
+    try:
+        return download_binary(log, release) or cached
+    except (OSError, zipfile.BadZipFile) as exc:
+        log("cannot install lslint %s: %s" % (release.get("tag_name"), exc))
+        return cached
 
 
 def find_lslint(explicit, allow_download, log):

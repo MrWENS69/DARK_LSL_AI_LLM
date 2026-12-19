@@ -110,7 +110,7 @@ class CacheRefreshTest(unittest.TestCase):
         os.makedirs(os.path.join(self.cache, "v1.3.0"))
         self.cached = os.path.join(self.cache, "v1.3.0", lslcheck.BINARY)
         open(self.cached, "wb").close()
-        self.stamp = os.path.join(self.cache, "last-check")
+        self.stamp = os.path.join(self.cache, ".last-check")
 
     def stamp_at(self, when):
         open(self.stamp, "w").close()
@@ -154,6 +154,29 @@ class CacheRefreshTest(unittest.TestCase):
             found, _, _ = self.refresh(release, downloaded=None)
             self.assertEqual(found, self.cached)
             self.assertTrue(os.path.isfile(self.stamp))
+
+    def test_a_failed_install_keeps_the_cached_binary(self):
+        with mock.patch.object(lslcheck, "latest_release", return_value={"tag_name": "v1.3.1"}), \
+                mock.patch.object(lslcheck, "download_binary", side_effect=PermissionError("read-only")):
+            self.assertEqual(lslcheck.refresh_cached(self.cached, lambda _: None), self.cached)
+
+    def test_a_cache_that_cannot_be_written_stays_offline(self):
+        os.makedirs(self.stamp)    # the stamp cannot be opened for writing
+        old = time.time() - lslcheck.CHECK_EVERY - 60
+        os.utime(self.stamp, (old, old))
+        found, latest, _ = self.refresh({"tag_name": "v1.3.1"})
+        self.assertEqual(found, self.cached)
+        latest.assert_not_called()
+
+    def test_tags_that_are_not_plain_directory_names_are_refused(self):
+        for tag in (".", ".last-check", "..", "a/b", "v1..2"):
+            logs = []
+            with mock.patch.object(lslcheck, "platform_asset", return_value="win64"):
+                release = {"tag_name": tag, "assets": [
+                    {"name": "lslint_x_win64.zip", "browser_download_url": "u"},
+                    {"name": "SHA256SUMS.txt", "browser_download_url": "u"}]}
+                self.assertIsNone(lslcheck.download_binary(logs.append, release))
+            self.assertEqual(logs, ["release tag %r is not a safe directory name" % tag])
 
     def test_download_uses_the_release_it_is_given(self):
         logs = []

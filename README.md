@@ -169,7 +169,7 @@ lslcheck --doc NAME...            reference of functions, events, constants (exa
   -b FILE           alternate builtins.txt
   --no-side-effects disable the -s checks (side effects in && / ||, writes across siblings)
   --lslint PATH     the lslint binary (also: LSLINT environment variable)
-  --no-download     never fetch the binary (also: LSLCHECK_NO_DOWNLOAD=1)
+  --no-download     never fetch the binary, nor check a cached one (also: LSLCHECK_NO_DOWNLOAD=1)
   -w -z -i -u -G -F forwarded to lslint (switch, lazy lists, ignore
                     preprocessor, unused event parameters, god mode,
                     later user function definitions replace earlier ones)
