@@ -108,8 +108,9 @@ exit codes. Both get builtins that match the live grid.
   Tools and winflexbison, no IDE.
 - **GitHub Actions**: build and test on Linux, macOS and Windows for every
   push; daily builtins refresh that opens a pull request when Linden Lab
-  changed something; release binaries for the four platforms on a tag. The
-  upstream CircleCI configuration is removed.
+  changed something and closes the older ones it supersedes; release
+  binaries for the four platforms on a tag. The upstream CircleCI
+  configuration is removed.
 - **Knowledge for assistants**: `skills/lsl-dev/` is a ready-to-install
   skill for Claude Code and a readable checklist for any other assistant. Its
   `references/` folder holds the verified LSL facts (`lsl-for-ai.md`), the
@@ -245,9 +246,10 @@ afterwards. When `lsl_definitions.yaml` cannot be parsed or disagrees with
 left as it was and the script exits 3 after a warning. Exit codes: 0
 everything written, 3 builtins written and `lsl_doc.json` kept, anything
 else a failure, normally before anything was written. The daily GitHub
-Actions job does the same and opens a pull request, which says so when the
-reference was kept; when nothing else changed, the run fails instead so that
-the broken reference is noticed.
+Actions job does the same, opens a pull request (which says so when the
+reference was kept) and closes the older builtins pull requests it
+supersedes; when nothing else changed, the run fails instead so that the
+broken reference is noticed.
 
 ## Options of lslint
 

@@ -6,6 +6,7 @@ name: Update builtins
 # built from lsl_definitions.yaml, builtins.txt is refreshed all the same and
 # the pull request says that lsl_doc.json was kept; when nothing changed, the
 # run fails instead, so that the broken reference is signalled anyway (#27).
+# A new pull request closes the older sync pull requests it supersedes (#42).
 # Nothing is pushed to the default branch without review.
 
 on:
@@ -98,6 +99,12 @@ jobs:
             echo "a pull request for $branch is open or was closed: nothing to do"
             exit 0
           fi
+          # each sync is a full regeneration, so it supersedes the older ones, listed before it is opened;
+          # a "kept" one does not supersede a refreshed one, whose lsl_doc.json is newer than master's.
+          # Only the bot's single commit is closed: a branch someone pushed a fix on is left alone (#42)
+          if [ "$REFERENCE" = "kept" ]; then pattern='^builtins/.*-doc-kept$'; else pattern='^builtins/'; fi
+          olds=$(gh pr list --base "${GITHUB_REF_NAME}" --state open --limit 30 --json number,headRefName,isCrossRepository,commits \
+            --jq ".[] | select(.isCrossRepository == false and (.headRefName | test(\"$pattern\")) and (.commits | length) == 1) | .number")
           git push origin --delete "$branch" 2>/dev/null || true   # a branch left by a run that failed before its PR
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -111,8 +118,12 @@ jobs:
             title="$title (lsl_doc.json kept)"
             body="Automated refresh of builtins.txt from lsl-definitions. lsltest/data/lsl_doc.json was NOT refreshed: the --doc reference could not be built from lsl_definitions.yaml, see the warning on the run that opened this pull request. The previous file is kept."
           fi
-          gh pr create --base "${GITHUB_REF_NAME}" --head "$branch" \
+          url=$(gh pr create --base "${GITHUB_REF_NAME}" --head "$branch" \
             --title "$title" \
-            --body "$body Built and tested on Linux before this PR was opened; the CI run on this branch is dispatched by the workflow, since a pull request opened by GITHUB_TOKEN triggers none by itself."
+            --body "$body Built and tested on Linux before this PR was opened; the CI run on this branch is dispatched by the workflow, since a pull request opened by GITHUB_TOKEN triggers none by itself.")
           # a pull request opened with GITHUB_TOKEN triggers no workflow: start CI on the branch by hand
           gh workflow run ci.yml --ref "$branch" || echo "::warning::could not dispatch ci.yml on $branch, run it by hand"
+          for old in $olds; do
+            gh pr close "$old" --delete-branch --comment "Superseded by $url." ||
+              echo "::warning::could not close #$old or delete its branch, check it by hand"
+          done
