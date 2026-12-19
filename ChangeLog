@@ -1,3 +1,13 @@
+1.3.1: 2026-12-20
+	- builtins from secondlife/lsl-definitions 680dd394246e: new constants
+	  REZ_FLAG_DIE_ON_NO_REZZER, STATUS_DIE_ON_NO_REZZER and twelve SKY_*, and the
+	  first parameter of llFindNotecardTextCount is now called name
+	- update_builtins.py refreshes the builtins even when the --doc reference cannot
+	  be generated (lsl_doc.json is kept and the run says so), and the daily
+	  builtins refresh closes the older sync pull requests a new one supersedes
+	- CI: actions pinned on their current majors with Dependabot, the Python 3.8
+	  job runs in the official python:3.8 image
+
 1.3.0: 2026-10-17
 	- lsltest: run LSL scripts and their unit tests outside Second Life (interpreter
 	  with LSL semantics, fake simulator, LslTestCase assertions, python -m lsltest)
