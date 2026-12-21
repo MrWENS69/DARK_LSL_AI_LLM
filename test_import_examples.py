@@ -4,6 +4,7 @@ Run: python -m unittest test_import_examples"""
 
 import io
 import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -473,6 +474,19 @@ class OfflineRun(unittest.TestCase):
             self.assertEqual(read("sub/a.lsl"), b"one\ntwo\n")
             self.assertEqual(read("b.lsl"), b"\xe2\x84\xa2\n")
             self.assertRegex(sha, "^[0-9a-f]{40}$")
+
+    def test_the_commit_date_is_the_utc_day(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = pathlib.Path(tmp) / "r"
+            repo.mkdir()
+            (repo / "a.lsl").write_bytes(b"x\n")
+            git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+            env = dict(os.environ, GIT_COMMITTER_DATE="2026-10-22T19:24:53-07:00", GIT_AUTHOR_DATE="2026-10-22T19:24:53-07:00")
+            subprocess.run(["git", "init", "-q", str(repo)], check=True)
+            subprocess.run(git + ["add", "."], check=True)
+            subprocess.run(git + ["commit", "-q", "-m", "late in Pacific time"], check=True, env=env)
+            read, names, sha, date = ie.read_checkout(repo, lambda path: True)
+            self.assertEqual(date, "2026-10-23")            # 02:24:53 UTC, as the GitHub API says
 
     def test_no_lslint_no_write(self):
         with mock.patch.object(ie, "find_lslint", lambda given: None):

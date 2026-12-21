@@ -46,6 +46,7 @@ Requires Python 3.8+, standard library only.
 """
 
 import argparse
+import datetime
 import hashlib
 import io
 import json
@@ -350,7 +351,9 @@ def read_checkout(folder, wanted):
         return subprocess.run(["git", "-C", str(folder)] + args, input=data, check=True, capture_output=True).stdout
 
     sha = git(["rev-parse", "HEAD"]).decode("ascii").strip()
-    date = git(["log", "-1", "--format=%cI"]).decode("ascii").strip()[:10]
+    # in UTC, like the GitHub API of a download: %cI is in the committer's time zone, which can be another day
+    stamp = int(git(["log", "-1", "--format=%ct"]).decode("ascii").strip())
+    date = datetime.datetime.fromtimestamp(stamp, datetime.timezone.utc).strftime("%Y-%m-%d")
     blobs = {}
     for entry in git(["ls-tree", "-r", "-z", "HEAD"]).split(b"\0"):
         if entry:
