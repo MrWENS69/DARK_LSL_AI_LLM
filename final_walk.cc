@@ -594,6 +594,164 @@ static void collect_functions(LLASTNode *node, NameSets &calls_of) {
       collect_functions(child, calls_of);
 }
 
+// -e: requests whose answer is an event the script cannot receive. Listens and repeating sensors are
+// released on a state change (llListenRemove, llSensorRepeat pages), so their event must be in the state
+// that makes the request; a timer, a sensor sweep, a URL or a target outlives it, so one state is enough.
+// Left out: llHTTPRequest and the dataserver requests (their events reach the other scripts of the prim
+// too), llRequestPermissions (a script may poll llGetPermissions), llTakeControls (taken without a control
+// event to keep running in no-script areas).
+struct EventRequest {
+   const char *function;
+   const char *event;
+   const char *other_event;          // the request is answered by either event
+   bool per_state;
+   const char *what;                 // per state: what a state change releases; else: what goes wrong
+};
+
+static const EventRequest event_requests[] = {
+   { "llListen",           "listen",        NULL,                true,  "listens" },
+   { "llSensorRepeat",     "sensor",        "no_sensor",         true,  "repeating sensors" },
+   { "llSensor",           "sensor",        "no_sensor",         false, "its results are never received" },
+   { "llSetTimerEvent",    "timer",         NULL,                false, "the timer fires for nothing" },
+   { "llRequestURL",       "http_request",  NULL,                false, "the URL and its requests are never received" },
+   { "llRequestSecureURL", "http_request",  NULL,                false, "the URL and its requests are never received" },
+   { "llTarget",           "at_target",     "not_at_target",     false, "the target is never reported" },
+   { "llRotTarget",        "at_rot_target", "not_at_rot_target", false, "the target is never reported" },
+   { NULL, NULL, NULL, false, NULL }
+};
+
+static const EventRequest *event_request_of(const char *name) {
+   int i;
+   for (i = 0; event_requests[i].function; ++i)
+      if (strcmp(name, event_requests[i].function) == 0) return &event_requests[i];
+   return NULL;
+}
+
+// The requests a body makes (each with its first call) and the user functions it calls.
+typedef std::map<std::string, LLASTNode *> RequestSites;
+struct BodyCalls {
+   RequestSites requests;
+   std::set<std::string> functions;
+};
+
+// llSetTimerEvent(0) stops the timer: it asks for no event.
+static bool stops_timer(LLASTNode *call) {
+   LLASTNode *arg = call->get_child(1);
+   LLScriptConstant *c = arg ? arg->get_constant_value() : NULL;
+   if (c && c->get_node_sub_type() == NODE_INTEGER_CONSTANT) return ((LLScriptIntegerConstant *)c)->get_value() == 0;
+   if (c && c->get_node_sub_type() == NODE_FLOAT_CONSTANT) return ((LLScriptFloatConstant *)c)->get_value() == 0.0f;
+   return false;
+}
+
+static void collect_body_calls(LLASTNode *node, BodyCalls &calls) {
+   LLASTNode *child;
+   LLScriptIdentifier *id;
+   LLScriptSymbol *symbol;
+   if (node == NULL) return;
+   if (node->get_node_type() == NODE_EXPRESSION && node->get_node_sub_type() == NODE_FUNCTION_EXPRESSION) {
+      id = (LLScriptIdentifier *)node->get_child(0);
+      symbol = id ? id->get_symbol() : NULL;
+      if (symbol && symbol->get_sub_type() == SYM_BUILTIN) {
+         if (event_request_of(id->get_name()) && calls.requests.find(id->get_name()) == calls.requests.end()
+             && !(strcmp(id->get_name(), "llSetTimerEvent") == 0 && stops_timer(node)))
+            calls.requests[id->get_name()] = node;
+      } else if (symbol) {
+         calls.functions.insert(id->get_name());
+      }
+   }
+   for (child = node->get_children(); child; child = child->get_next())
+      collect_body_calls(child, calls);
+}
+
+// The requests of every user function, through the functions it calls (recursion included).
+static void collect_function_requests(LLASTNode *node, std::map<std::string, BodyCalls> &of) {
+   LLASTNode *child;
+   LLScriptIdentifier *id;
+   if (node == NULL) return;
+   if (node->get_node_type() == NODE_GLOBAL_FUNCTION) {
+      id = (LLScriptIdentifier *)node->get_child(0);
+      if (id) collect_body_calls(node->get_child(2), of[id->get_name()]);
+      return;
+   }
+   for (child = node->get_children(); child; child = child->get_next())
+      collect_function_requests(child, of);
+}
+
+static void add_requests(RequestSites &to, const RequestSites &from, bool *changed) {
+   RequestSites::const_iterator r;
+   for (r = from.begin(); r != from.end(); ++r) {
+      if (to.find(r->first) == to.end()) {
+         to[r->first] = r->second;
+         if (changed) *changed = true;
+      }
+   }
+}
+
+static std::string event_names(const EventRequest *request) {
+   std::string names = "`";
+   names += request->event;
+   names += "'";
+   if (request->other_event) {
+      names += " or `";
+      names += request->other_event;
+      names += "'";
+   }
+   return names;
+}
+
+static bool has_event(const std::set<std::string> &events, const EventRequest *request) {
+   return events.count(request->event) || (request->other_event && events.count(request->other_event));
+}
+
+static void check_missing_events(LLASTNode *script) {
+   std::map<std::string, BodyCalls> functions;
+   std::map<std::string, BodyCalls>::iterator f;
+   std::set<std::string>::iterator c;
+   std::set<std::string> all_events;
+   RequestSites all_requests;
+   RequestSites::iterator r;
+   LLASTNode *node;
+   LLASTNode *handler;
+   bool changed = true;
+   collect_function_requests(script, functions);
+   while (changed) {                                   // a function also makes the requests of its callees
+      changed = false;
+      for (f = functions.begin(); f != functions.end(); ++f)
+         for (c = f->second.functions.begin(); c != f->second.functions.end(); ++c)
+            if (*c != f->first && functions.find(*c) != functions.end())
+               add_requests(f->second.requests, functions[*c].requests, &changed);
+   }
+   for (node = script->get_child(1); node; node = node->get_next()) {
+      const char *state_name = "default";           // the default state has a null node, not an identifier
+      std::set<std::string> events;
+      BodyCalls calls;
+      if (node->get_node_type() != NODE_STATE) continue;
+      if (node->get_child(0) && node->get_child(0)->get_node_type() == NODE_IDENTIFIER)
+         state_name = ((LLScriptIdentifier *)node->get_child(0))->get_name();
+      for (handler = node->get_child(1); handler; handler = handler->get_next()) {
+         if (handler->get_node_type() != NODE_EVENT_HANDLER || handler->get_child(0) == NULL) continue;
+         events.insert(((LLScriptIdentifier *)handler->get_child(0))->get_name());
+         collect_body_calls(handler->get_child(2), calls);
+      }
+      for (c = calls.functions.begin(); c != calls.functions.end(); ++c)
+         if (functions.find(*c) != functions.end())
+            add_requests(calls.requests, functions[*c].requests, NULL);
+      for (r = calls.requests.begin(); r != calls.requests.end(); ++r) {
+         const EventRequest *request = event_request_of(r->first.c_str());
+         if (request->per_state && !has_event(events, request))
+            ERROR( IN(r->second), W_MISSING_EVENT_IN_STATE, state_name, request->function,
+                   event_names(request).c_str(), request->what );
+      }
+      all_events.insert(events.begin(), events.end());
+      add_requests(all_requests, calls.requests, NULL);
+   }
+   for (r = all_requests.begin(); r != all_requests.end(); ++r) {
+      const EventRequest *request = event_request_of(r->first.c_str());
+      if (!request->per_state && !has_event(all_events, request))
+         ERROR( IN(r->second), W_MISSING_EVENT, request->function, event_names(request).c_str(), request->what );
+   }
+}
+
 void LLScriptScript::final_pre_checks() {
    NameSets calls_of;
    NameSets::iterator f;
@@ -602,6 +760,7 @@ void LLScriptScript::final_pre_checks() {
    global_writes_of.clear();
    global_reads_of.clear();
    user_function_effect.clear();
+   if (warn_missing_events) check_missing_events(this);
    if (!warn_side_effects) return;
    collect_functions(this, calls_of);          // the global storages are siblings under the script node
    while (changed) {                       // a function also writes what the functions it calls write

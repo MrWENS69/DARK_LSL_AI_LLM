@@ -120,6 +120,8 @@ enum ErrorCode {
     W_UNINITIALIZED_VAR_IN_STR_KEY,    // 20023
     W_SIDE_EFFECT_IN_LOGICAL_OP,       // 20024
     W_SIBLING_WRITE_ORDER,             // 20025
+    W_MISSING_EVENT_IN_STATE,          // 20026
+    W_MISSING_EVENT,                   // 20027
     W_LAST
 
 };

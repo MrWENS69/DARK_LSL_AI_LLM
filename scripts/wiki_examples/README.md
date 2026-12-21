@@ -32,9 +32,9 @@ each header is unchanged; the header is the only addition.
 
 ## How they are tested
 
-`sh test.sh` runs every script in Mono and LSO with `-s`, like `lslcheck`
+`sh test.sh` runs every script in Mono and LSO with `-s -e`, like `lslcheck`
 does, and fails on any diagnostic. A script that comes with a `.expected`
-file is checked another way: `lslint -m -s -#` must print exactly that file.
+file is checked another way: `lslint -m -s -e -#` must print exactly that file.
 Those are the examples lslint finds fault with. All of them are mistakes in
 the published code, not false alarms of lslint (secondlife/create
 `b87dd79`):
@@ -49,6 +49,8 @@ the published code, not false alarms of lslint (secondlife/create
 | `llupdatekeyvalue_2` | E10011 wrong argument type | a `key` passed where `llListFindList` wants a `list` |
 | `llsetkeyframedmotion_6` | E20002 assignment as condition | `if (gON = !gON)`: deliberate here, the warning is still fair |
 | `llopenremotedatachannel_1` | E20007 empty if | an `if` with an empty body |
+| `llgetowner_3` | E20026 listen without its event | a listen opened in `default`, which has no `listen` event: the messages are never received |
+| `llfrand_8` | E20027 timer without its event | `llSetTimerEvent` with no `timer` event in any state |
 | `llapplyimpulse_1`, `llejectfromland_1`, `lltriggersoundlimited_2` | E20001 shadowing | a local declared with the name of a global |
 | `llgetlinknumber_2`, `lllistsortstrided_2`, `llmessagelinked_4`, `llsettext_11` | E20009 unused | variables declared and never used (a colour table, sort orders...) |
 

@@ -517,6 +517,9 @@ def main(argv=None):
     ap.add_argument("--strict", action="store_true", help="treat warnings as failures")
     ap.add_argument("--json", action="store_true", help="emit a JSON report instead of text")
     ap.add_argument("-q", "--quiet", action="store_true", help="only print the summary line")
+    ap.add_argument("--no-missing-events", dest="missing_events", action="store_false",
+                    help="disable the -e check (a listen, sensor, timer, target or URL request whose event no state"
+                         " can receive), on by default")
     ap.add_argument("--no-side-effects", dest="side_effects", action="store_false",
                     help="disable the -s checks (side effects in && / ||, writes across siblings), on by default")
     ap.add_argument("--no-download", action="store_true",
@@ -551,6 +554,8 @@ def main(argv=None):
     flags = ["-#", "-l", "-m-" if args.lso else "-m"]
     if args.side_effects:
         flags.append("-s")
+    if args.missing_events:
+        flags.append("-e")
     for short, long_, _ in PASSTHROUGH:
         if getattr(args, dest_name(long_)):
             flags.append(short)

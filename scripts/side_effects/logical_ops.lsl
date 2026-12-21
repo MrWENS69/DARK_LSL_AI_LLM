@@ -58,4 +58,8 @@ default
         if (bump() && count() > 2) a = 16;                        // $[E20024] through the function it calls
         if (llListen(5, "", NULL_KEY, "") && a == 1) a = 16;      // $[E20024] acts: still reported on the left
     }
+
+    listen(integer channel, string name, key id, string message)
+    {
+    }
 }

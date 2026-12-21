@@ -356,5 +356,8 @@ const char *Logger::warning_messages[] = {
       " && and ||, and the right operand is evaluated first. Use a nested if.", // 20024
    "`%s' is written in one of the %s and used in another: LSL does not"
       " document their evaluation order. Move the write out of the expression.", // 20025
+   "State `%s' calls `%s' (directly or through a function) but has no %s event, and %s"
+      " are released on a state change: add the event to this state.",   // 20026
+   "`%s' is called but no state has a %s event, so %s: add the event or remove the call.", // 20027
 
 };

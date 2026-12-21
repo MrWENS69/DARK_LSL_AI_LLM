@@ -1,0 +1,2 @@
+ WARN:: ( 16, 21): [E20026] State `default' calls `llListen' (directly or through a function) but has no `listen' event, and listens are released on a state change: add the event to this state.
+TOTAL:: Errors: 0  Warnings: 1

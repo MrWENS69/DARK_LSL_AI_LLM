@@ -194,6 +194,15 @@ code written by people, and models, who know C, JavaScript or Lua.
 - `llDetected*` functions work only inside collision, sensor and touch
   events (or functions they call); elsewhere they return unusable values.
   (LlDetectedKey)
+- What a state change keeps: listens are removed ("On state change or script
+  reset, all listens are removed automatically", LlListenRemove), a repeating
+  sensor stops ("does not persist across a state change", LlSensorRepeat);
+  the timer stays ("persists across state changes", LlSetTimerEvent), so do
+  permissions (LlRequestPermissions) and URLs ("Unlike listeners, URLs
+  persist across state changes", LlRequestURL). A request whose event no
+  state can receive is lost: `lslint -e` reports it (warnings 20026, 20027).
+- `http_response` is raised in every script of the prim, not only in the one
+  that called `llHTTPRequest`. (LlHTTPRequest)
 
 ## 7. Chat, listen, dialog, link messages
 

@@ -62,6 +62,12 @@ repository README) or ask the human for the binary. Do not skip the lint.
   (`llGetOwner`, `llList2String`, `llAbs`, a helper of yours that only reads
   and computes) are fine. Use nested `if` for everything else. The linter
   reports this as warning 20024, printed `[E20024]`.
+- Every request needs its event: `llListen` a `listen` event, `llSensorRepeat`
+  a `sensor` or `no_sensor` event, in the state that makes the request (a
+  state change releases listens and repeating sensors); `llSetTimerEvent`,
+  `llSensor`, `llRequestURL`, `llTarget` and `llRotTarget` their event in at
+  least one state. The linter reports a missing one as warning 20026 (in the
+  state) or 20027 (in the script).
 - Never write a variable in one function argument, list element, vector or
   rotation component and use it in another (`f(i++, i)`, `[i, i += 1]`):
   Linden Lab does not document the order they are evaluated in. The linter

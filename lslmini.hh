@@ -28,6 +28,7 @@ extern bool switch_stmt;
 extern bool lazy_lists;
 extern bool god_mode;
 extern bool warn_side_effects;
+extern bool warn_missing_events;
 void print_walk(char *str);
 void do_walk(class LLASTNode *node);
 

@@ -9,14 +9,14 @@ for f in scripts/*.lsl scripts/*/*.lsl ; do
   if [ -e "${f%.lsl}.expected" ] ; then
     # third-party script kept verbatim: compare lslint's report with the recorded one
     tr -d '\r' < "${f%.lsl}.expected" > ./test.exp.txt
-    ./lslint -m -s -\# "$f" 2>&1 | tr -d '\r' | diff ./test.exp.txt - > ./test.run.txt 2>&1
+    ./lslint -m -s -e -\# "$f" 2>&1 | tr -d '\r' | diff ./test.exp.txt - > ./test.run.txt 2>&1
   elif [ "${f#scripts/wiki_examples/}" != "$f" ] ; then
-    # third-party code without diagnostics: -s like lslcheck, Mono and LSO
-    ./lslint -m -s -\# -A "$f" > ./test.run.txt 2>&1 \
-    && ./lslint -m- -s -\# -A "$f" > ./test.run.txt 2>&1
+    # third-party code without diagnostics: -s -e like lslcheck, Mono and LSO
+    ./lslint -m -s -e -\# -A "$f" > ./test.run.txt 2>&1 \
+    && ./lslint -m- -s -e -\# -A "$f" > ./test.run.txt 2>&1
   elif [ "${f#scripts/avsitter/}" != "$f" ] ; then
-    # AVsitter needs Mono (64 KiB): -s, Mono only
-    ./lslint -m -s -\# -A "$f" > ./test.run.txt 2>&1
+    # AVsitter needs Mono (64 KiB): -s -e, Mono only
+    ./lslint -m -s -e -\# -A "$f" > ./test.run.txt 2>&1
   elif [ "${f#scripts/mono/}" != "$f" ] ; then
     ./lslint -m -\# -A "$f" > ./test.run.txt 2>&1
   elif [ "${f#scripts/lso/}" != "$f" ] ; then
@@ -25,6 +25,8 @@ for f in scripts/*.lsl scripts/*/*.lsl ; do
     ./lslint -i -\# -A "$f" > ./test.run.txt 2>&1
   elif [ "${f#scripts/uep/}" != "$f" ] ; then
     ./lslint -u -\# -A "$f" > ./test.run.txt 2>&1
+  elif [ "${f#scripts/missing_events/}" != "$f" ] ; then
+    ./lslint -e -\# -A "$f" > ./test.run.txt 2>&1
   elif [ "${f#scripts/side_effects/}" != "$f" ] ; then
     ./lslint -s -\# -A "$f" > ./test.run.txt 2>&1
   elif [ "${f#scripts/switch/}" != "$f" ] ; then

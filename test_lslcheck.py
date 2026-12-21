@@ -434,6 +434,16 @@ class IntegrationTest(unittest.TestCase):
         code, out = self.run_main("--strict", os.path.join(HERE, "scripts", "side_effects", "siblings.lsl"))
         self.assertEqual(code, 0, out)
 
+    def test_missing_events_corpus_is_clean_under_strict(self):
+        # every W20026 / W20027 of the corpus is marked, so -e under --strict reports nothing unmarked
+        for name in ("per_state.lsl", "script_wide.lsl"):
+            code, out = self.run_main("--strict", os.path.join(HERE, "scripts", "missing_events", name))
+            self.assertEqual(code, 0, out)
+
+    def test_missing_events_can_be_turned_off(self):
+        code, out = self.run_main("--json", "--no-missing-events", os.path.join(HERE, "scripts", "test1.lsl"))
+        self.assertNotIn("-e", json.loads(out)["flags"])
+
     def test_json_report_shape(self):
         code, out = self.run_main("--json", os.path.join(HERE, "scripts", "test1.lsl"))
         report = json.loads(out)
@@ -441,6 +451,7 @@ class IntegrationTest(unittest.TestCase):
         self.assertTrue(report["ok"])
         self.assertEqual(report["total"]["files"], 1)
         self.assertIn("-s", report["flags"])
+        self.assertIn("-e", report["flags"])
         self.assertEqual(report["files"][0]["errors"], 0)
 
     def test_directory_scan_and_missing_path(self):
