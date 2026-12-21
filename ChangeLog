@@ -1,3 +1,15 @@
+1.5.1: 2026-12-21
+	- lslcheck --doc NAME --examples prints the official examples of the Second Life
+	  wiki for the name (738 code blocks on 386 function pages, complete scripts and
+	  fragments, with what lslint says about each complete script and the page's
+	  attribution); the card says how many there are, --json carries them. They come
+	  from lsltest/data/lsl_examples.json, written by import_examples.py and shipped
+	  in the package
+	- CI: a weekly run refreshes the wiki examples and AVsitter and opens a pull
+	  request when an example changed, with how lslint and lsltest took the new code
+	- import_examples.py --from-dir writes the commit date in UTC, like a download
+	- the lslint binary is the same as 1.5.0
+
 1.5.0: 2026-12-21
 	- lslint -s: a call to one of your own functions in an operand of && or || is
 	  reported only when the function, directly or through the functions it calls,
