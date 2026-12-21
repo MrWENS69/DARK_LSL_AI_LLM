@@ -35,7 +35,10 @@ Usage:
     python import_examples.py --refresh-expected  # every source, or the one given: only rewrite the .expected files
 
 Every .lsl and .expected file of the source's folder is rewritten or removed;
-README.md stays. Nothing is written when the source cannot be read, lslint is
+README.md stays. The wiki source also writes lsltest/data/lsl_examples.json:
+every LSL block of every page, fragments included, with its page and, for a
+complete script, what lslint says about it; `lslcheck --doc NAME --examples`
+prints them. Nothing is written when the source cannot be read, lslint is
 missing, or two scripts would get the same name.
 
 Exit status: 0 written, anything else a failure before anything was written.
@@ -59,6 +62,7 @@ from update_builtins import fetch
 REPO = "secondlife/create"
 ROOT = pathlib.Path(__file__).resolve().parent
 DEST = ROOT / "scripts" / "wiki_examples"
+EXAMPLES_JSON = ROOT / "lsltest" / "data" / "lsl_examples.json"     # the examples of `lslcheck --doc NAME --examples`
 AVSITTER_REPO = "AVsitter/AVsitter"
 AVSITTER_DEST = ROOT / "scripts" / "avsitter"
 SOURCE_TXT = "SOURCE.txt"
@@ -203,6 +207,77 @@ def wiki_files(read, names, sha, date):
     return files, source, {}, "%d scripts, %d fragments left out" % (len(entries), fragments)
 
 
+def lint_status(dest, script):
+    """What lslint says about an imported script: "clean", or the counts of its .expected report."""
+    expected = dest / (script + ".expected")
+    if not expected.exists():
+        return "clean"
+    m = re.search(r"TOTAL:: Errors: (\d+)\s+Warnings: (\d+)", expected.read_text(encoding="utf-8"))
+    if not m:
+        return "diagnostics"
+    errors, warnings = int(m.group(1)), int(m.group(2))
+    parts = []
+    if errors:
+        parts.append("%d error%s" % (errors, "" if errors == 1 else "s"))
+    if warnings:
+        parts.append("%d warning%s" % (warnings, "" if warnings == 1 else "s"))
+    return ", ".join(parts) or "clean"
+
+
+def examples_index(read, names, sha, date, dest):
+    """Every LSL block of every reference page, fragments included, for `lslcheck --doc NAME --examples`.
+
+    A complete script names its file in the corpus and carries what lslint says about it."""
+    pages = {}
+    for kind in KINDS:
+        folder = "%s/%s/" % (PAGES, kind)
+        for path in sorted(n for n in names if n.startswith(folder) and n.endswith(".mdx") and "/" not in n[len(folder):]):
+            text = read(path).decode("utf-8").replace("\r\n", "\n")
+            blocks = code_blocks(text)
+            if not blocks:
+                continue
+            slug = path[len(folder):-4]
+            title = page_title(text, slug)
+            wiki = "<WikiAttribution" in text
+            entries = []
+            for number, code in enumerate(blocks, 1):
+                entry = {"code": code, "complete": is_complete(code)}
+                if entry["complete"]:
+                    entry["script"] = "%s%s_%d" % (PREFIX[kind], slug, number)
+                    entry["lslint"] = lint_status(dest, entry["script"])
+                entries.append(entry)
+            pages[title] = {"url": "%s%s/%s/" % (SITE, kind, slug), "wiki": WIKI + wiki_page(title) if wiki else "",
+                            "license": "CC BY-SA 3.0" if wiki else "CC0 1.0", "blocks": entries}
+    return {
+        "source": REPO, "commit": sha, "date": date, "copyright": "2007-%s Linden Research, Inc." % date[:4],
+        "attribution": ("Content adapted from the Second Life Wiki, copyright 2007-%s Linden Research, Inc., licensed "
+                        "under CC BY-SA 3.0 (%s); examples of other pages dedicated to the public domain under CC0 1.0 "
+                        "(%s)" % (date[:4], CC_BY_SA, CC0)),
+        "examples": pages,
+    }
+
+
+def write_examples(index, path=None):
+    path = path or EXAMPLES_JSON
+    if path.parent.is_dir():
+        _write(path, json.dumps(index, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
+        return True
+    return False
+
+
+def refresh_example_status(dest, path=None):
+    """After --refresh-expected: what lslint says about each complete script, in lsl_examples.json."""
+    path = path or EXAMPLES_JSON
+    if not path.exists():
+        return False
+    index = json.loads(path.read_text(encoding="utf-8"))
+    for page in index["examples"].values():
+        for block in page["blocks"]:
+            if block.get("script"):
+                block["lslint"] = lint_status(dest, block["script"])
+    return write_examples(index, path)
+
+
 def avsitter_name(path):
     """Flat, portable file name of an AVsitter script: AVsitter2/Plugins/AVprop/[AV]prop.lsl -> AV-prop.lsl."""
     name = path.rsplit("/", 1)[-1].replace("[AV]", "AV-")
@@ -247,7 +322,9 @@ def avsitter_files(read, names, sha, date):
 
 SOURCES = {
     "wiki": {"repo": REPO, "dest": lambda: DEST, "wanted": lambda path: path.startswith(PAGES + "/") and path.endswith(".mdx"),
-             "build": wiki_files},
+             "build": wiki_files,
+             "after": lambda read, names, sha, date, dest: write_examples(examples_index(read, names, sha, date, dest)),
+             "refreshed": lambda dest: refresh_example_status(dest)},
     "avsitter": {"repo": AVSITTER_REPO, "dest": lambda: AVSITTER_DEST,
                  "wanted": lambda path: path.endswith(".lsl") or path == "LICENSE", "build": avsitter_files},
 }
@@ -407,6 +484,8 @@ def main(argv=None):
             dest = SOURCES[key]["dest"]()
             if dest.is_dir():
                 noisy = refresh_expected(lslint, dest)
+                if "refreshed" in SOURCES[key]:
+                    SOURCES[key]["refreshed"](dest)
                 print("%s: with diagnostics (review their .expected file): %s" % (key, ", ".join(noisy) or "none"))
         return 0
     source = SOURCES[args.source or "wiki"]
@@ -424,6 +503,8 @@ def main(argv=None):
     except ValueError as err:
         sys.exit(str(err))
     noisy, removed = write_all(files, text, extras, lslint, dest)
+    if "after" in source:
+        source["after"](read, names, sha, date, dest)
     print("%s %s (%s): %s" % (source["repo"], sha[:12], date, summary))
     print("with diagnostics (review their .expected file): %s" % (", ".join(noisy) or "none"))
     if removed:

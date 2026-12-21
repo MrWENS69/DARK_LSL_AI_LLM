@@ -3,6 +3,7 @@
 Run: python -m unittest test_import_examples"""
 
 import io
+import json
 import pathlib
 import shutil
 import subprocess
@@ -335,6 +336,53 @@ class AVsitterCorpus(unittest.TestCase):
         self.assertIn(b"Mozilla Public License Version 2.0", (ie.AVSITTER_DEST / "LICENSE").read_bytes())
 
 
+class ExamplesIndex(unittest.TestCase):
+    """lsl_examples.json, the data of `lslcheck --doc NAME --examples`."""
+
+    def index(self, dest):
+        found = {name: text.encode("utf-8") for name, text in pages().items()}
+        return ie.examples_index(found.__getitem__, list(found), "a" * 40, "2026-10-22", dest)
+
+    def test_every_block_of_every_page(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = pathlib.Path(tmp)
+            (dest / "llfrand_3.expected").write_text(
+                "ERROR:: (  1,  1): [E10019] x.\n WARN:: (  2,  1): [E20009] y.\n WARN:: (  3,  1): [E20009] z.\n"
+                "TOTAL:: Errors: 1  Warnings: 2\n", encoding="utf-8")
+            index = self.index(dest)
+        self.assertEqual((index["commit"], index["copyright"]), ("a" * 40, "2007-2026 Linden Research, Inc."))
+        frand = index["examples"]["llFrand"]
+        self.assertEqual(frand["url"], "https://create.secondlife.com/script/lsl-reference/functions/llfrand/")
+        self.assertEqual((frand["wiki"], frand["license"]), ("https://wiki.secondlife.com/wiki/LlFrand", "CC BY-SA 3.0"))
+        self.assertEqual([b["complete"] for b in frand["blocks"]], [True, False, True, True])
+        self.assertEqual([b.get("script") for b in frand["blocks"]], ["llfrand_1", None, "llfrand_3", "llfrand_4"])
+        self.assertEqual([b.get("lslint") for b in frand["blocks"]], ["clean", None, "1 error, 2 warnings", "clean"])
+        self.assertEqual(frand["blocks"][1]["code"], ie.code_blocks(PAGE)[1])
+        say = index["examples"]["llOwnerSay"]
+        self.assertEqual((say["wiki"], say["license"]), ("", "CC0 1.0"))
+        self.assertNotIn("from-lsl", json.dumps(index))           # only the reference pages
+
+    def test_written_only_where_the_package_data_is(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            index = self.index(pathlib.Path(tmp))
+            self.assertFalse(ie.write_examples(index, pathlib.Path(tmp) / "missing" / "lsl_examples.json"))
+            path = pathlib.Path(tmp) / "lsl_examples.json"
+            self.assertTrue(ie.write_examples(index, path))
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8")), index)
+            self.assertNotIn(b"\r", path.read_bytes())
+
+    def test_refresh_follows_the_expected_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = pathlib.Path(tmp)
+            path = dest / "lsl_examples.json"
+            ie.write_examples(self.index(dest), path)
+            (dest / "llfrand_4.expected").write_text("ERROR:: x\nTOTAL:: Errors: 2  Warnings: 0\n", encoding="utf-8")
+            self.assertTrue(ie.refresh_example_status(dest, path))
+            blocks = json.loads(path.read_text(encoding="utf-8"))["examples"]["llFrand"]["blocks"]
+            self.assertEqual(blocks[3]["lslint"], "2 errors")
+            self.assertFalse(ie.refresh_example_status(dest, dest / "absent.json"))
+
+
 class RefreshExpected(unittest.TestCase):
     def test_follows_the_current_lslint(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -370,12 +418,17 @@ class OfflineRun(unittest.TestCase):
             sha = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], check=True,
                                  capture_output=True, text=True).stdout.strip()
             dest = pathlib.Path(tmp) / "out"
-            with mock.patch.object(ie, "DEST", dest), \
+            examples = pathlib.Path(tmp) / "data" / "lsl_examples.json"
+            examples.parent.mkdir()
+            with mock.patch.object(ie, "DEST", dest), mock.patch.object(ie, "EXAMPLES_JSON", examples), \
                     mock.patch.object(ie, "find_lslint", lambda given: "lslint"), \
                     mock.patch.object(ie, "diagnostics", lambda lslint, path: "TOTAL:: Errors: 0  Warnings: 0\n"), \
                     redirect_stdout(io.StringIO()) as out:
                 self.assertEqual(ie.main(["--from-dir", str(repo)]), 0)
             self.assertIn("4 scripts, 1 fragments left out", out.getvalue())
+            index = json.loads(examples.read_text(encoding="utf-8"))
+            self.assertEqual(index["commit"], sha)
+            self.assertEqual(sorted(index["examples"]), ["llFrand", "llOwnerSay"])
             self.assertIn("Commit: " + sha, (dest / "SOURCE.txt").read_text(encoding="utf-8"))
             self.assertIn(sha[:12], (dest / "llownersay_1.lsl").read_text(encoding="utf-8"))
 
