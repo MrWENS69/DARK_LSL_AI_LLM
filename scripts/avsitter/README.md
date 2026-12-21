@@ -27,15 +27,16 @@ path upstream; `test_import_examples.py` checks the copies against it.
 64 KiB of Mono). A script that comes with a `.expected` file must make
 `lslint -m -s -#` print exactly that file; the others must be clean.
 
-At `4cf0c3c`: no error. 83 warnings in 28 scripts:
+At `4cf0c3c`: no error. 82 warnings in 27 scripts:
 
 | Code | Count | What it is |
 | --- | --- | --- |
 | E20009 | 67 | functions and variables declared and never used (shared code, each script uses part of it) |
 | E20001 | 11 | locals that shadow a global |
-| E20024 | 1 | `-s`: `next_POINTER++` in an operand of `&&` (until #49, also 19 calls to helpers such as `IsInteger()` that only compute) |
 | E20012 | 3 | condition always false: tests of configuration flags that are constants in the script as published |
 | E20011 | 1 | condition always true: `if (1 == 1)` |
+
+No warning 20024 any more: until #49 it reported 19 calls to helpers that only compute, such as `IsInteger()`, and until #70 the `next_POINTER++` of a `while` condition whose right operand does not use it.
 
 ## Refreshing
 

@@ -9,6 +9,11 @@ integer bump()
     return TRUE;
 }
 
+integer count()
+{
+    return gCount;
+}
+
 default
 {
     state_entry()
@@ -29,7 +34,7 @@ default
         if (a == 1 && b / 2 == 1) a = 3;                          // non-zero literal divisor: fine
 
         if (req == NULL_KEY && bump()) a = 4;                     // $[E20024] user function call on the right
-        if (bump() || a == 1) a = 5;                              // $[E20024] user function call on the left
+        if (bump() || a == 1) a = 5;                              // left runs in C too, the right does not use gCount: fine
         if (a == 1 && (b = 3)) a = 6;                             // $[E20024] assignment
         if (a == 1 && b++) a = 7;                                 // $[E20024] increment
         if (b != 0 && a / b > 1) a = 8;                           // $[E20024] division by a variable
@@ -39,9 +44,18 @@ default
         if (a == 1 && llListen(5, "", NULL_KEY, "")) a = 9;       // $[E20024] builtin with side effect
         if (a == 1 && (b == 2 || bump())) a = 10;                 // $[E20024] nested on the right of ||
         if (a == 1 && b == 2 && bump()) a = 11;                   // $[E20024] chained &&
-        if (!(bump() && a == 1)) a = 12;                          // $[E20024] under a negation
+        if (!(a == 1 && bump())) a = 12;                          // $[E20024] under a negation
         if (<bump(), 0, 0> == ZERO_VECTOR) a = 13;                // ok: not inside && or ||
         if (a == 1
             && bump()) a = 14;                                    // $[E20024] marker on the operand's line
+
+        // The left operand: reported only when it acts, or writes what the right operand (run first) uses
+        if (b++ > 0 && a == 1) a = 15;                            // the right does not use b: fine
+        if (a / z > 0 || a == 1) a = 15;                          // a division alone fails as it would in C: fine
+        if (b++ > 0 && b < 5) a = 16;                             // $[E20024] the right reads b before the increment
+        if ((v1.x = 2.0) > 0.0 && v1.y == 0.0) a = 16;            // $[E20024] same variable, another component
+        if (bump() && gCount > 2) a = 16;                         // $[E20024] the right reads what bump() writes
+        if (bump() && count() > 2) a = 16;                        // $[E20024] through the function it calls
+        if (llListen(5, "", NULL_KEY, "") && a == 1) a = 16;      // $[E20024] acts: still reported on the left
     }
 }
