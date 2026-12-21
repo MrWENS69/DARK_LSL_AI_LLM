@@ -391,6 +391,13 @@ static bool is_effect_free_builtin(const char *name) {
 // before the walk (LLScriptScript::final_pre_checks).
 typedef std::map<std::string, const char *> EffectOf;
 static EffectOf user_function_effect;
+static const char *const EFFECT_ACTS = "Call to a user function that acts";
+static const char *const EFFECT_WRITES = "Call to a user function that writes a global variable";
+static const char *const EFFECT_FAILS = "Call to a user function that can raise a Math Error";
+static const char *const EFFECT_STATE = "Call to a user function that changes state";
+
+// Whether an effect of the left operand of && / || needs reporting (defined with the rule 20025 helpers).
+static bool left_operand_matters(LLASTNode *lhs, LLASTNode *rhs);
 
 // True when the divisor of a `/', `%', `/=' or `%=' is a number that can be zero.
 static bool divisor_can_be_zero(LLASTNode *node) {
@@ -455,8 +462,9 @@ void LLScriptExpression::final_pre_checks() {
    rhs = get_child(1);
    found = find_effect_or_failure(rhs);
    if (found) ERROR( IN(rhs), W_SIDE_EFFECT_IN_LOGICAL_OP, found, "right", op );
+   // The left operand always runs in C too: what LSL changes for it is only the order (it runs second).
    found = find_effect_or_failure(lhs);
-   if (found) ERROR( IN(lhs), W_SIDE_EFFECT_IN_LOGICAL_OP, found, "left", op );
+   if (found && left_operand_matters(lhs, rhs)) ERROR( IN(lhs), W_SIDE_EFFECT_IN_LOGICAL_OP, found, "left", op );
 }
 
 // -s, second rule: the order in which LSL evaluates the arguments of a call, the
@@ -468,6 +476,8 @@ void LLScriptExpression::final_pre_checks() {
 // user functions it calls; filled once per script before the walk.
 typedef std::map<std::string, std::set<std::string> > NameSets;
 static NameSets global_writes_of;
+// The global variables each user function reads, directly or through the user functions it calls.
+static NameSets global_reads_of;
 
 // `v' for a variable, `v.x' for one of its components.
 static std::string use_key(LLScriptIdentifier *id) {
@@ -535,19 +545,33 @@ static void collect_direct_effect(LLASTNode *node, const char *&effect) {
          id = (LLScriptIdentifier *)node->get_child(0);
          symbol = id ? id->get_symbol() : NULL;
          if (symbol && symbol->get_sub_type() == SYM_BUILTIN && !is_effect_free_builtin(id->get_name()))
-            effect = "Call to a user function that acts";
+            effect = EFFECT_ACTS;
       } else {
          id = assignment_target(node);
          if (id && id->get_symbol() && id->get_symbol()->get_sub_type() == SYM_GLOBAL)
-            effect = "Call to a user function that writes a global variable";
+            effect = EFFECT_WRITES;
          else if ((op == '/' || op == '%' || op == DIV_ASSIGN || op == MOD_ASSIGN) && divisor_can_be_zero(node))
-            effect = "Call to a user function that can raise a Math Error";
+            effect = EFFECT_FAILS;
       }
    } else if (node->get_node_type() == NODE_STATEMENT && node->get_node_sub_type() == NODE_STATE_STATEMENT) {
-      effect = "Call to a user function that changes state";
+      effect = EFFECT_STATE;
    }
    for (child = node->get_children(); child; child = child->get_next())
       collect_direct_effect(child, effect);
+}
+
+// The global variables one function body reads.
+static void collect_global_reads(LLASTNode *node, std::set<std::string> &reads) {
+   LLASTNode *child;
+   LLScriptSymbol *symbol;
+   if (node == NULL) return;
+   if (node->get_node_type() == NODE_IDENTIFIER) {
+      symbol = ((LLScriptIdentifier *)node)->get_symbol();
+      if (symbol && symbol->get_symbol_type() == SYM_VARIABLE && symbol->get_sub_type() == SYM_GLOBAL)
+         reads.insert(((LLScriptIdentifier *)node)->get_name());
+   }
+   for (child = node->get_children(); child; child = child->get_next())
+      collect_global_reads(child, reads);
 }
 
 static void collect_functions(LLASTNode *node, NameSets &calls_of) {
@@ -559,6 +583,7 @@ static void collect_functions(LLASTNode *node, NameSets &calls_of) {
       id = (LLScriptIdentifier *)node->get_child(0);
       if (id) {
          collect_global_writes(node->get_child(2), global_writes_of[id->get_name()], calls_of[id->get_name()]);
+         collect_global_reads(node->get_child(2), global_reads_of[id->get_name()]);
          effect = NULL;
          collect_direct_effect(node->get_child(2), effect);
          user_function_effect[id->get_name()] = effect;
@@ -575,6 +600,7 @@ void LLScriptScript::final_pre_checks() {
    std::set<std::string>::iterator c;
    bool changed = true;
    global_writes_of.clear();
+   global_reads_of.clear();
    user_function_effect.clear();
    if (!warn_side_effects) return;
    collect_functions(this, calls_of);          // the global storages are siblings under the script node
@@ -582,12 +608,15 @@ void LLScriptScript::final_pre_checks() {
       changed = false;
       for (f = calls_of.begin(); f != calls_of.end(); ++f) {
          std::set<std::string> &mine = global_writes_of[f->first];
+         std::set<std::string> &read = global_reads_of[f->first];
          for (c = f->second.begin(); c != f->second.end(); ++c) {
             if (*c == f->first) continue;          // a recursive call adds nothing
             std::set<std::string> &theirs = global_writes_of[*c];
-            size_t before = mine.size();
+            std::set<std::string> &theirs_read = global_reads_of[*c];
+            size_t before = mine.size() + read.size();
             mine.insert(theirs.begin(), theirs.end());
-            if (mine.size() != before) changed = true;
+            read.insert(theirs_read.begin(), theirs_read.end());
+            if (mine.size() + read.size() != before) changed = true;
          }
       }
    }
@@ -637,6 +666,68 @@ static void collect_variable_uses(LLASTNode *node, std::set<std::string> &reads,
 static std::string base_of(const std::string &key) {
    size_t dot = key.find('.');
    return dot == std::string::npos ? key : key.substr(0, dot);
+}
+
+// The left operand acts on the world: a builtin that acts, a user function that acts, changes state or is
+// unknown. Nested && / || are skipped, as in find_effect_or_failure: they report their own operands.
+static bool left_acts(LLASTNode *node) {
+   LLASTNode *child;
+   LLScriptIdentifier *id;
+   LLScriptSymbol *symbol;
+   EffectOf::iterator f;
+   int op;
+   if (node == NULL) return false;
+   if (node->get_node_type() == NODE_EXPRESSION) {
+      op = ((LLScriptExpression *)node)->get_operation();
+      if (op == BOOLEAN_AND || op == BOOLEAN_OR) return false;
+      if (node->get_node_sub_type() == NODE_FUNCTION_EXPRESSION) {
+         id = (LLScriptIdentifier *)node->get_child(0);
+         symbol = id ? id->get_symbol() : NULL;
+         if (symbol && symbol->get_sub_type() == SYM_BUILTIN) {
+            if (!is_effect_free_builtin(id->get_name())) return true;
+         } else if (symbol) {
+            f = user_function_effect.find(id->get_name());
+            if (f == user_function_effect.end() || f->second == EFFECT_ACTS || f->second == EFFECT_STATE) return true;
+         }
+      }
+   }
+   for (child = node->get_children(); child; child = child->get_next())
+      if (left_acts(child)) return true;
+   return false;
+}
+
+// The globals read by the user functions a subtree calls.
+static void collect_called_reads(LLASTNode *node, std::set<std::string> &reads) {
+   LLASTNode *child;
+   LLScriptIdentifier *id;
+   NameSets::iterator f;
+   if (node == NULL) return;
+   if (node->get_node_type() == NODE_EXPRESSION) {
+      id = called_user_function(node);
+      if (id && (f = global_reads_of.find(id->get_name())) != global_reads_of.end())
+         reads.insert(f->second.begin(), f->second.end());
+   }
+   for (child = node->get_children(); child; child = child->get_next())
+      collect_called_reads(child, reads);
+}
+
+// An effect of the left operand changes nothing a C reader would not expect, unless the left operand acts
+// on the world, or writes a variable that the right operand, evaluated first, reads or writes (directly or
+// through the user functions either side calls). Variables are compared by name, not by component.
+static bool left_operand_matters(LLASTNode *lhs, LLASTNode *rhs) {
+   std::set<std::string> lreads, lwrites, rreads, rwrites, written;
+   std::set<std::string>::iterator k;
+   if (left_acts(lhs)) return true;
+   collect_variable_uses(lhs, lreads, lwrites);
+   if (lwrites.empty()) return false;               // a division alone fails at the same point in C
+   collect_variable_uses(rhs, rreads, rwrites);
+   collect_called_reads(rhs, rreads);
+   for (k = lwrites.begin(); k != lwrites.end(); ++k) written.insert(base_of(*k));
+   for (k = rreads.begin(); k != rreads.end(); ++k)
+      if (written.count(base_of(*k))) return true;
+   for (k = rwrites.begin(); k != rwrites.end(); ++k)
+      if (written.count(base_of(*k))) return true;
+   return false;
 }
 
 static void check_sibling_writes(LLASTNode *first, const char *what) {

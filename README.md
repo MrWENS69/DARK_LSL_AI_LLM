@@ -72,7 +72,11 @@ exit codes. Both get builtins that match the live grid.
   computations (`llGetOwner`, `llList2*`, `llAbs`, a helper of yours that
   only reads and computes) are not reported, and neither is a forced delay alone
   (`llModPow`, `llXorBase64Strings`, `llGetParcelPrimOwners`): the script
-  stalls, nothing changes. The second rule (warning 20025) reports a
+  stalls, nothing changes. The left operand runs in C too, LSL only runs it
+  second, so an effect there is reported when it acts on the world, or
+  writes a variable that the right operand reads or writes (directly or
+  through the functions either side calls): `i++ < n && found == FALSE` is
+  fine. The second rule (warning 20025) reports a
   variable written in one function argument, list element, vector or
   rotation component and used in another, the writes made by the user
   functions it calls included: Linden Lab does not document the order those
