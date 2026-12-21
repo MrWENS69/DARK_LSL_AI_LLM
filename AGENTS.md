@@ -24,7 +24,7 @@ personal data, credentials, or anything that belongs to a private project.
 | `test.sh` | Runs the corpus with `-A` assertion checking; a script with a `.expected` file must produce exactly that report instead. |
 | `skills/lsl-dev/` | Installable skill for Claude Code, readable by any assistant. `references/` holds the LSL facts and the error code table. |
 | `gen_error_codes.py` | Regenerates `skills/lsl-dev/references/error-codes.md` from the logger tables. |
-| `.github/workflows/` | CI on Linux, macOS and Windows, plus the Python side on Python 3.8; daily builtins and reference refresh (opens a pull request, closes the ones it supersedes); weekly refresh of the third-party corpus (`update-examples.yml`, same pattern, only when an example changed); releases when a version bump reaches master (`release.yml`, notes from `.github/release-notes.sh`). |
+| `.github/workflows/` | CI on Linux, macOS and Windows, plus the Python side on Python 3.8; daily builtins and reference refresh (opens a pull request, closes the ones it supersedes); weekly refresh of the third-party corpus (`update-examples.yml`, same pattern, only when an example changed); releases when a version bump reaches master (`release.yml`, notes from `.github/release-notes.sh`); pages pushed to the GitHub wiki on demand (`wiki.yml`). |
 
 ## Build and test
 

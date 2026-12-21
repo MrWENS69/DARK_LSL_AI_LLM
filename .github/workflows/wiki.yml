@@ -1,0 +1,71 @@
+name: Wiki
+
+# Publishes pages to the GitHub wiki (the <repo>.wiki.git repository), which
+# pull requests never touch and automated sessions cannot push to. Started by
+# hand or through the API (workflow_dispatch) with the pages as a base64
+# gzip tar of Markdown files at its root (Home.md, Using-lslcheck.md...):
+# each page of the archive replaces the wiki page of the same name, the
+# other pages stay as they are. To build the input:
+#   tar -czf - -C DIR Home.md Using-lslcheck.md | base64 -w0
+
+on:
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: "base64 of a .tar.gz of Markdown pages (names like Home.md, no folders)"
+        required: true
+      message:
+        description: "Commit message on the wiki"
+        required: true
+
+permissions:
+  contents: write          # push to the wiki repository of this repository
+
+concurrency:
+  group: wiki
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Unpack the pages (Markdown files at the root only)
+        env:
+          PAGES: ${{ inputs.pages }}
+        run: |
+          set -eo pipefail
+          mkdir pages
+          printf '%s' "$PAGES" | base64 -d > pages.tar.gz
+          python3 - <<'PY'
+          import re, tarfile
+          with tarfile.open("pages.tar.gz") as archive:
+              members = archive.getmembers()
+              if not members:
+                  raise SystemExit("the archive is empty")
+              for m in members:
+                  if not (m.isfile() and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*\.md", m.name)):
+                      raise SystemExit("refused: %r (only Markdown pages at the root)" % m.name)
+              for m in members:
+                  with open("pages/" + m.name, "wb") as out:
+                      out.write(archive.extractfile(m).read())
+          PY
+          ls -l pages
+      - name: Publish them to the wiki
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MESSAGE: ${{ inputs.message }}
+        run: |
+          set -eo pipefail
+          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" published
+          cp pages/*.md published/
+          cd published
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The wiki already has these pages"
+            exit 0
+          fi
+          git diff --cached --stat
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "$MESSAGE"
+          git push origin HEAD
