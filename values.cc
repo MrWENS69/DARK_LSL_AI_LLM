@@ -707,8 +707,8 @@ void LLScriptTypecastExpression::determine_value() {
                            }
                         }
                      }
-                     delete buf;
-                     delete sgn;
+                     delete[] buf;
+                     delete[] sgn;
                   }
                   constant_value = new LLScriptIntegerConstant(result);
                }
