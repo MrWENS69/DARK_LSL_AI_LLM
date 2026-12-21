@@ -1,3 +1,21 @@
+1.5.0: 2026-12-21
+	- lslint -s: a call to one of your own functions in an operand of && or || is
+	  reported only when the function, directly or through the functions it calls,
+	  acts, writes a global, can raise a Math Error or changes state; the message
+	  says which. Helpers that only read and compute are no longer reported
+	  (19 of the 20 warnings 20024 on AVsitter were such calls)
+	- corpus: the 490 complete example scripts of the Second Life wiki's LSL
+	  reference, as Linden Lab publishes them in secondlife/create (CC BY-SA 3.0),
+	  and the 38 scripts of AVsitter (MPL 2.0), refreshed from pinned commits by
+	  import_examples.py. Third-party scripts stay verbatim: test.sh compares the
+	  report of the ones lslint finds fault with to a recorded .expected file. The
+	  16 wiki examples lslint rejects or warns about are real mistakes in the
+	  published code, listed in scripts/wiki_examples/README.md
+	- lsltest: every wiki example goes through its parser (same verdict as lslint)
+	  and a smoke run; llAxes2Rot is modelled; llGetScale, llGetNumberOfSides and
+	  llGetEnergy answer with the properties of a box prim instead of an impossible
+	  zero, which a test can set, and llSetScale clamps to 0.01..64.0
+
 1.4.0: 2026-12-20
 	- lslcheck: a cached lslint binary follows the latest release. lslcheck looks
 	  at most once a day and downloads the new binary when another release is the

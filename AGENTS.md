@@ -137,6 +137,11 @@ that names the source commit.
   (Apple Silicon and Intel) and Windows binaries, publishes `SHA256SUMS.txt`
   and attaches everything to a GitHub release. `lslcheck.py` downloads from
   there, so the asset names (`lslint_<tag>_<platform>.zip`) are a contract.
+- Numbering: after v1.5.0 each further delivery is a patch release (v1.5.1,
+  v1.5.2...) unless the owner decides otherwise. A release commit sets
+  `lsltest/_version.py`, adds the `ChangeLog` entry and updates the version
+  examples of `README.md` and `build_win64.cmd`.
+- Delete a branch once its pull request is merged.
 
 ## Keeping up with the other forks
 
