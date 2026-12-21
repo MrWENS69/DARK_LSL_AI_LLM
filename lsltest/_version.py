@@ -1,3 +1,3 @@
 """The one version of the distribution; pyproject.toml reads it from here."""
 
-__version__ = "1.5.2"
+__version__ = "1.5.3"
