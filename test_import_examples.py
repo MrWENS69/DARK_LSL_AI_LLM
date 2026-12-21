@@ -217,6 +217,14 @@ class Sources(unittest.TestCase):
             self.assertEqual(ie.pinned_commit(dest), "d" * 40)
 
 
+class CrlfPages(unittest.TestCase):
+    def test_a_page_with_crlf_line_ends_gives_the_same_scripts(self):
+        found = {name: text.replace("\n", "\r\n").encode("utf-8") for name, text in pages().items()}
+        files, source, extras, summary = ie.wiki_files(found.__getitem__, list(found), "e" * 40, "2026-10-22")
+        self.assertEqual(summary, "4 scripts, 1 fragments left out")
+        self.assertFalse([name for name, data in files if b"\r" in data])
+
+
 class WriteAll(unittest.TestCase):
     def test_files_expected_reports_and_stale_files(self):
         found = pages()
@@ -393,6 +401,25 @@ class OfflineRun(unittest.TestCase):
             self.assertEqual((dest / "AV-sitA.lsl").read_bytes(), avsitter_repo()["AVsitter2/[AV]sitA.lsl"])
             self.assertTrue((dest / "LICENSE").exists())
             self.assertIn("0 with diagnostics", (dest / "SOURCE.txt").read_text(encoding="utf-8"))
+
+    def test_a_checkout_is_read_from_its_commit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = pathlib.Path(tmp) / "r"
+            (repo / "sub").mkdir(parents=True)
+            (repo / "sub" / "a.lsl").write_bytes(b"one\ntwo\n")
+            (repo / "b.lsl").write_bytes(b"\xe2\x84\xa2\n")
+            (repo / "c.txt").write_bytes(b"not wanted\n")
+            git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                   "-c", "core.autocrlf=false"]
+            subprocess.run(["git", "init", "-q", str(repo)], check=True)
+            subprocess.run(git + ["add", "."], check=True)
+            subprocess.run(git + ["commit", "-q", "-m", "files"], check=True)
+            (repo / "sub" / "a.lsl").write_bytes(b"one\r\ntwo\r\nedited\r\n")    # not committed: ignored
+            read, names, sha, date = ie.read_checkout(repo, lambda path: path.endswith(".lsl"))
+            self.assertEqual(sorted(names), ["b.lsl", "sub/a.lsl"])
+            self.assertEqual(read("sub/a.lsl"), b"one\ntwo\n")
+            self.assertEqual(read("b.lsl"), b"\xe2\x84\xa2\n")
+            self.assertRegex(sha, "^[0-9a-f]{40}$")
 
     def test_no_lslint_no_write(self):
         with mock.patch.object(ie, "find_lslint", lambda given: None):

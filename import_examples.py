@@ -188,7 +188,7 @@ def collect(read, names):
 
 def wiki_files(read, names, sha, date):
     """The wiki scripts as (file name, bytes), the text of SOURCE.txt, the extra files and a summary."""
-    entries, fragments = collect(lambda path: read(path).decode("utf-8"), names)
+    entries, fragments = collect(lambda path: read(path).decode("utf-8").replace("\r\n", "\n"), names)
     if not entries:
         raise ValueError("no complete script found under %s: has the layout of %s changed?" % (PAGES, REPO))
     files = [(e["name"] + ".lsl", (header(e, sha, date[:4]) + e["code"]).encode("utf-8")) for e in entries]
@@ -263,15 +263,34 @@ def check_names(files):
 
 
 def read_checkout(folder, wanted):
-    """Files (read as bytes), commit and commit date of a local git checkout."""
+    """Files, commit and commit date of the HEAD commit of a local git checkout.
+
+    The files are read from the commit (git ls-tree, git cat-file), not from the working tree: the bytes are
+    the committed ones whatever the line-end settings of the checkout, and they match the commit recorded."""
     folder = pathlib.Path(folder)
-    run = lambda *args: subprocess.run(["git", "-C", str(folder)] + list(args), check=True,
-                                       capture_output=True, text=True).stdout.strip()
-    sha = run("rev-parse", "HEAD")
-    date = run("log", "-1", "--format=%cI")[:10]
-    names = [n for n in run("ls-files", "-z").split("\0") if n and wanted(n)]
-    read = lambda path: (folder / path).read_bytes()
-    return read, names, sha, date
+
+    def git(args, data=None):
+        return subprocess.run(["git", "-C", str(folder)] + args, input=data, check=True, capture_output=True).stdout
+
+    sha = git(["rev-parse", "HEAD"]).decode("ascii").strip()
+    date = git(["log", "-1", "--format=%cI"]).decode("ascii").strip()[:10]
+    blobs = {}
+    for entry in git(["ls-tree", "-r", "-z", "HEAD"]).split(b"\0"):
+        if entry:
+            meta, path = entry.split(b"\t", 1)
+            mode, kind, oid = meta.split()
+            path = path.decode("utf-8")
+            if kind == b"blob" and wanted(path):
+                blobs[path] = oid.decode("ascii")
+    out = git(["cat-file", "--batch"], "".join(oid + "\n" for oid in blobs.values()).encode("ascii"))
+    files = {}
+    pos = 0
+    for path in blobs:                          # cat-file answers in the order it was asked: "<oid> blob <size>"
+        end = out.index(b"\n", pos)
+        size = int(out[pos:end].split()[2])
+        files[path] = out[end + 1:end + 1 + size]
+        pos = end + 1 + size + 1
+    return files.__getitem__, list(files), sha, date
 
 
 def read_tarball(data, wanted):
