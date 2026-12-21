@@ -1,0 +1,2 @@
+ERROR:: ( 50, 36): [E10011] Passing key as argument 1 of `llListFindList' which is declared as `list src'.
+TOTAL:: Errors: 1  Warnings: 0

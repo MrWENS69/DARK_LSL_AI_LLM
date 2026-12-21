@@ -1,0 +1,2 @@
+ERROR:: ( 13,  9): [E10004] `llSound' is deprecated, use llPlaySound, llLoopSound, or llTriggerSound instead.
+TOTAL:: Errors: 1  Warnings: 0

@@ -104,6 +104,15 @@ exit codes. Both get builtins that match the live grid.
   with `LslTestCase`; `lsltest script.lsl` does a smoke run. Every template
   of the skill ships with its tests. Standard library only, same package as
   `lslcheck`.
+- **A corpus of real-world code**: `scripts/wiki_examples/` holds the 490
+  complete example scripts of the Second Life wiki's LSL reference, as Linden
+  Lab publishes them in [secondlife/create](https://github.com/secondlife/create)
+  (create.secondlife.com), unchanged below an attribution header.
+  `import_examples.py` refreshes them from a pinned commit. lslint finds no
+  fault with 474 of them, in Mono and LSO with `-s`; the 16 others are real
+  mistakes in the published code (a missing `;`, `touch_start()` without its
+  parameter, an undeclared placeholder...), recorded in `.expected` files and
+  listed in the folder's README.
 - **`build_win64.cmd`**: builds on Windows with the free Visual Studio Build
   Tools and winflexbison, no IDE.
 - **GitHub Actions**: build and test on Linux, macOS and Windows for every
@@ -228,8 +237,11 @@ and run the tests from Git Bash with `sh test.sh`.
 script declares the diagnostics it expects with markers in comments,
 `$[E20024]` for instance, and `-A` fails the run on any missing or unexpected
 diagnostic. Each option has its own folder (`scripts/switch/`,
-`scripts/side_effects/`, ...) and its own line in `test.sh`.
-`python -m unittest test_lslcheck` covers the front end.
+`scripts/side_effects/`, ...) and its own line in `test.sh`. Third-party
+scripts are kept verbatim instead: one that lslint finds fault with comes
+with a `.expected` file, and `lslint -m -s -#` must print exactly that file.
+`python -m unittest test_lslcheck test_lsltest test_update_builtins
+test_import_examples` covers the Python side.
 
 ## Updating the builtins
 
@@ -297,6 +309,10 @@ Flags accept a trailing `-` to disable them (`-m-`).
   is what `update_builtins.py` fetches, pinned to an exact commit in
   `builtins_version.txt`. Everything the linter knows about functions, events
   and constants comes from there.
+- [secondlife/create](https://github.com/secondlife/create): Linden Lab's
+  documentation site (create.secondlife.com), which publishes the pages of
+  the Second Life wiki's LSL reference with their examples. The source of
+  `scripts/wiki_examples/`, pinned to an exact commit in its `SOURCE.txt`.
 - [Second Life wiki, LSL Portal](https://wiki.secondlife.com/wiki/LSL_Portal):
   the source of every fact in `skills/lsl-dev/references/lsl-for-ai.md`. Each
   entry names the page it was read from.
@@ -332,6 +348,9 @@ One Song, Otacon Falcone, Shokra Patel.
 All code is public domain unless otherwise noted; the `LICENSE` file carries
 the Unlicense dedication. LSL scripts in `scripts/`
 are from various sources and the property of their respective owners. The
+scripts of `scripts/wiki_examples/` are content adapted from the Second Life
+Wiki, copyright Linden Research, Inc., licensed under CC BY-SA 3.0 (or CC0
+1.0 where their header says so); see the README of that folder. The
 `.l` and `.y` files are based on samples provided by Linden Lab. `builtins.txt`
 is derived from Linden Lab's lsl-definitions (MIT license).
 

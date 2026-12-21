@@ -6,7 +6,14 @@ fi
 
 for f in scripts/*.lsl scripts/*/*.lsl ; do
   printf "%40s ... " "$f"
-  if [ "${f#scripts/mono/}" != "$f" ] ; then
+  if [ -e "${f%.lsl}.expected" ] ; then
+    # third-party script kept verbatim: compare lslint's report with the recorded one
+    tr -d '\r' < "${f%.lsl}.expected" > ./test.exp.txt
+    ./lslint -m -s -\# "$f" 2>&1 | tr -d '\r' | diff ./test.exp.txt - > ./test.run.txt 2>&1
+  elif [ "${f#scripts/wiki_examples/}" != "$f" ] ; then
+    ./lslint -m -s -\# -A "$f" > ./test.run.txt 2>&1 \
+    && ./lslint -m- -s -\# -A "$f" > ./test.run.txt 2>&1
+  elif [ "${f#scripts/mono/}" != "$f" ] ; then
     ./lslint -m -\# -A "$f" > ./test.run.txt 2>&1
   elif [ "${f#scripts/lso/}" != "$f" ] ; then
     ./lslint -m- -\# -A "$f" > ./test.run.txt 2>&1
@@ -46,7 +53,7 @@ for f in scripts/*.lsl scripts/*/*.lsl ; do
   fi
 done
 
-rm -f ./test.run.txt
+rm -f ./test.run.txt ./test.exp.txt
 
 if [ $failed != . ] ; then
   cat ./test.total.txt

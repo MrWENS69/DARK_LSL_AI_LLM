@@ -1,0 +1,2 @@
+ WARN:: ( 15, 13): [E20002] Suggest parentheses around assignment used as truth value.
+TOTAL:: Errors: 0  Warnings: 1

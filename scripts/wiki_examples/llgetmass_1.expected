@@ -1,0 +1,2 @@
+ERROR:: ( 12,  5): [E10029] Too few parameters for event `touch_start'.
+TOTAL:: Errors: 1  Warnings: 0

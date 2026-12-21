@@ -1,0 +1,4 @@
+ WARN:: ( 16, 14): [E20009] variable `by_first' declared but never used.
+ WARN:: ( 19, 14): [E20009] variable `by_last' declared but never used.
+ WARN:: ( 22, 14): [E20009] variable `by_score' declared but never used.
+TOTAL:: Errors: 0  Warnings: 3

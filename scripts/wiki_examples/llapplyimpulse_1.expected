@@ -1,0 +1,2 @@
+ WARN:: ( 29, 33): [E20001] Declaration of `start' in this scope shadows previous declaration at (10, 8)
+TOTAL:: Errors: 0  Warnings: 1

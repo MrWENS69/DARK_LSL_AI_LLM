@@ -1,0 +1,2 @@
+ WARN:: ( 11, 32): [E20001] Declaration of `sound' in this scope shadows previous declaration at (9, 8)
+TOTAL:: Errors: 0  Warnings: 1

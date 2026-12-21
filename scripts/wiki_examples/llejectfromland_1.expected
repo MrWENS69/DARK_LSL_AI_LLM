@@ -1,0 +1,3 @@
+ WARN:: ( 12,  8): [E20009] variable `msg' declared but never used.
+ WARN:: ( 28, 47): [E20001] Declaration of `msg' in this scope shadows previous declaration at (12, 8)
+TOTAL:: Errors: 0  Warnings: 2

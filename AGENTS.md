@@ -17,10 +17,11 @@ personal data, credentials, or anything that belongs to a private project.
 | `logger.hh`, `logger.cc` | Error and warning codes (`E_*` 1xxxx, `W_*` 2xxxx), message table, assertion checking. |
 | `builtins.txt`, `builtins_txt.cc`, `builtins_version.txt` | Functions, events and constants. Generated, never hand-edited. |
 | `update_builtins.py` | Refreshes the three files above, the copy bundled in `lsltest/data/` and `lsltest/data/lsl_doc.json` (the `lslcheck --doc` reference, read from `lsl_definitions.yaml` with a small YAML reader) from secondlife/lsl-definitions. |
+| `import_examples.py` | Refreshes `scripts/wiki_examples/` from a pinned commit of secondlife/create (Linden Lab's docs, the wiki examples included) and writes the `.expected` files; `--refresh-expected` only reruns lslint. |
 | `lslcheck.py` | Front end: GCC-style or JSON output, directory scan, exit codes, `--doc NAME` offline reference. |
 | `lsltest/` | Runs LSL outside Second Life: lexer and parser (`lexer.py`, `parser.py`, `nodes.py`; same grammar as lslint), interpreter with LSL semantics (`interp.py`, `values.py`), pure builtins (`pure.py`), fake simulator (`sim.py`: world setup, clock, queues, event injection, builtin dispatch) whose acting builtins live in the mixins `sim_chat.py`, `sim_time.py`, `sim_objects.py`, `sim_http.py`, `sim_events.py` and `sim_linkset_data.py` (one `ll_Xxx` method each), records (`world.py`), constants and limits (`limits.py`), unittest helpers (`testing.py`), CLI (`__main__.py`), exceptions (`errors.py`), version (`_version.py`, read by `pyproject.toml`). `signatures.py` reads `data/builtins.txt`, the bundled copy of the signatures and constants: no LSL constant is declared anywhere else; `data/lsl_doc.json` is the `lslcheck --doc` reference. `test_lsltest.py` covers it. |
-| `scripts/` | Test corpus. One folder per option that needs a flag. |
-| `test.sh` | Runs the corpus with `-A` assertion checking. |
+| `scripts/` | Test corpus. One folder per option that needs a flag. `scripts/wiki_examples/` is third-party code (CC BY-SA 3.0), generated, never hand-edited. |
+| `test.sh` | Runs the corpus with `-A` assertion checking; a script with a `.expected` file must produce exactly that report instead. |
 | `skills/lsl-dev/` | Installable skill for Claude Code, readable by any assistant. `references/` holds the LSL facts and the error code table. |
 | `gen_error_codes.py` | Regenerates `skills/lsl-dev/references/error-codes.md` from the logger tables. |
 | `.github/workflows/` | CI on Linux, macOS and Windows, plus the Python side on Python 3.8; daily builtins and reference refresh (opens a pull request, closes the ones it supersedes); releases on tags. |
@@ -59,6 +60,9 @@ desktop machine until it is known to be assertion-free.
 - *corpus*: the `.lsl` files under `scripts/` that `test.sh` runs.
 - *assertion marker*: a `$[E20024]`-style comment in a corpus file naming the
   diagnostic expected on that line; `-A` checks them.
+- *expected file*: `name.expected` next to a third-party `name.lsl` in the
+  corpus, the exact report of `lslint -m -s -#` on it. Third-party code stays
+  verbatim, so it cannot carry assertion markers.
 - *Mono / LSO*: the current and the legacy script engines of Second Life.
   `-m` (default) applies Mono rules, `-m-` LSO rules.
 
@@ -78,7 +82,10 @@ desktop machine until it is known to be assertion-free.
    where the diagnostic must fire, and a branch in `test.sh` that runs the
    folder with the right flag. Every expected diagnostic needs a marker, and
    `-A` fails on unexpected ones.
-6. Regenerate the error code table with `python gen_error_codes.py`.
+6. Regenerate the error code table with `python gen_error_codes.py`. If the
+   check changes what lslint says about the third-party corpus, run
+   `python import_examples.py --refresh-expected` and read the diff of the
+   `.expected` files: each new report must be right.
 7. Mention the new option in `README.md`. If the check enforces an LSL rule,
    state the rule in `skills/lsl-dev/SKILL.md` and source it in
    `skills/lsl-dev/references/lsl-for-ai.md`.
@@ -107,6 +114,17 @@ changed (five when the reference was rebuilt) together with a message that
 names the lsl-definitions commit. Exit 3 is not a failure: the builtins were
 refreshed and `lsltest/data/lsl_doc.json` left as it was, the warning says
 why. Commit the refreshed files and open a ticket for the reference.
+
+## Third-party examples
+
+Real-world code in the corpus comes from public sources under a license that
+allows it, never from a private project. The code stays as published; the
+importer only adds an attribution header (source, copyright holder,
+license) to files that lack one, and the folder's README says which license
+applies. Refresh it
+with its importer (`python import_examples.py`), never by hand, and commit
+the scripts, the `.expected` files and `SOURCE.txt` together with a message
+that names the source commit.
 
 ## Commits and releases
 
@@ -140,4 +158,8 @@ through `update_builtins.py`.
 - No real names, UUIDs, region names, URLs of private services, API keys, or
   scripts from private projects, not even in tests or examples.
 - Test scripts must be self-contained and generic.
+- Third-party code published under an open license (see "Third-party
+  examples") is kept as published, with the public asset UUIDs, example
+  addresses and URLs it contains; it never contains anything about the
+  maintainers or their projects.
 - Issues and commit messages describe the change, not the person.

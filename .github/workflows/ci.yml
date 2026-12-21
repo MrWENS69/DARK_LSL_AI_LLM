@@ -31,7 +31,7 @@ jobs:
         run: sh test.sh
       - name: Front end tests, lsltest, skill templates
         run: |
-          python3 -m unittest -v test_lslcheck test_lsltest test_update_builtins
+          python3 -m unittest -v test_lslcheck test_lsltest test_update_builtins test_import_examples
           python3 lslcheck.py --strict scripts/test1.lsl scripts/globals.lsl
           python3 lslcheck.py --strict skills/lsl-dev/templates
           python3 -m lsltest skills/lsl-dev/templates/tests
@@ -58,7 +58,7 @@ jobs:
         run: sh test.sh
       - name: Front end tests, lsltest, skill templates
         run: |
-          python3 -m unittest -v test_lslcheck test_lsltest test_update_builtins
+          python3 -m unittest -v test_lslcheck test_lsltest test_update_builtins test_import_examples
           python3 lslcheck.py --strict scripts/test1.lsl scripts/globals.lsl
           python3 lslcheck.py --strict skills/lsl-dev/templates
           python3 -m lsltest skills/lsl-dev/templates/tests
@@ -80,7 +80,7 @@ jobs:
       - name: The Python side on the oldest supported version (no lslint binary, so its tests skip)
         run: |
           python --version
-          python -m unittest -v test_lslcheck test_lsltest test_update_builtins
+          python -m unittest -v test_lslcheck test_lsltest test_update_builtins test_import_examples
           python lslcheck.py --doc llListen
           python -m lsltest skills/lsl-dev/templates/tests
 
@@ -108,7 +108,7 @@ jobs:
       - name: Front end tests, lsltest, skill templates
         shell: bash
         run: |
-          python -m unittest -v test_lslcheck test_lsltest test_update_builtins
+          python -m unittest -v test_lslcheck test_lsltest test_update_builtins test_import_examples
           python lslcheck.py --strict scripts/test1.lsl scripts/globals.lsl
           python lslcheck.py --strict skills/lsl-dev/templates
           python -m lsltest skills/lsl-dev/templates/tests

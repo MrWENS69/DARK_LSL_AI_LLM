@@ -1,0 +1,17 @@
+ WARN:: (  9,  8): [E20009] variable `NAVY' declared but never used.
+ WARN:: ( 10,  8): [E20009] variable `BLUE' declared but never used.
+ WARN:: ( 11,  8): [E20009] variable `AQUA' declared but never used.
+ WARN:: ( 12,  8): [E20009] variable `TEAL' declared but never used.
+ WARN:: ( 13,  8): [E20009] variable `OLIVE' declared but never used.
+ WARN:: ( 14,  8): [E20009] variable `GREEN' declared but never used.
+ WARN:: ( 16,  8): [E20009] variable `YELLOW' declared but never used.
+ WARN:: ( 17,  8): [E20009] variable `ORANGE' declared but never used.
+ WARN:: ( 18,  8): [E20009] variable `RED' declared but never used.
+ WARN:: ( 19,  8): [E20009] variable `MAROON' declared but never used.
+ WARN:: ( 20,  8): [E20009] variable `FUCHSIA' declared but never used.
+ WARN:: ( 21,  8): [E20009] variable `PURPLE' declared but never used.
+ WARN:: ( 22,  8): [E20009] variable `WHITE' declared but never used.
+ WARN:: ( 23,  8): [E20009] variable `SILVER' declared but never used.
+ WARN:: ( 24,  8): [E20009] variable `GRAY' declared but never used.
+ WARN:: ( 25,  8): [E20009] variable `BLACK' declared but never used.
+TOTAL:: Errors: 0  Warnings: 16

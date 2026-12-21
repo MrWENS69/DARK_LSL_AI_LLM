@@ -1,0 +1,3 @@
+ERROR:: ( 19,  9): [E10019] syntax error, unexpected IDENTIFIER, expecting ';'
+ WARN:: ( 17, 15): [E20009] variable `anglexy' declared but never used.
+TOTAL:: Errors: 1  Warnings: 1

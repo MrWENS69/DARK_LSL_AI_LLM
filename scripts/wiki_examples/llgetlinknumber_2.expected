@@ -1,0 +1,2 @@
+ WARN:: ( 16, 17): [E20009] variable `isFullBright' declared but never used.
+TOTAL:: Errors: 0  Warnings: 1

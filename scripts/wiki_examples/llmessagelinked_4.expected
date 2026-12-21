@@ -1,0 +1,2 @@
+ WARN:: ( 22, 14): [E20009] variable `re_list' declared but never used.
+TOTAL:: Errors: 0  Warnings: 1
