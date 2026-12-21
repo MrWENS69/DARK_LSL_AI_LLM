@@ -92,6 +92,13 @@ exit codes. Both get builtins that match the live grid.
   and `llTakeControls` (taken to keep running in no-script areas). On the
   real corpus it finds a listen and a timer the wiki examples never handle,
   and nothing on AVsitter. `lslcheck` passes `-e` by default.
+- **New warning 20028, on by default**: `!x & MASK` is always 0, since `!`
+  binds tighter than `&`, `|`, `==` and `!=` and `!x` is 0 or 1. Reported
+  when the other operand is a constant other than 0 and 1 and the result is
+  therefore constant (`& K` with K even, `| K`, `== K`, `!= K`); `(!x) & K`,
+  with its parentheses, is left alone. The official llClearCameraParams
+  example writes `if (!llGetPermissions() & PERMISSION_CONTROL_CAMERA)`, a
+  test that never holds.
 - **`lslcheck --doc NAME`**: the reference of any function, event or
   constant without leaving the terminal: signature, what it does, each
   parameter, forced delay and energy, the wiki page. Generated from Linden
@@ -132,7 +139,7 @@ exit codes. Both get builtins that match the live grid.
   Lab publishes them in [secondlife/create](https://github.com/secondlife/create)
   (create.secondlife.com), unchanged below an attribution header.
   `import_examples.py` refreshes them from a pinned commit. lslint finds no
-  fault with 472 of them, in Mono and LSO with `-s -e`; the 18 others are real
+  fault with 471 of them, in Mono and LSO with `-s -e`; the 19 others are real
   mistakes in the published code (a missing `;`, `touch_start()` without its
   parameter, an undeclared placeholder, a listen without its event...),
   recorded in `.expected` files and listed in the folder's README. `scripts/avsitter/` adds a large open-source

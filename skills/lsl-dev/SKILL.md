@@ -62,6 +62,9 @@ repository README) or ask the human for the binary. Do not skip the lint.
   (`llGetOwner`, `llList2String`, `llAbs`, a helper of yours that only reads
   and computes) are fine. Use nested `if` for everything else. The linter
   reports this as warning 20024, printed `[E20024]`.
+- `!` binds tighter than `&`, `|`, `==` and `!=`: test a flag with
+  `!(perms & PERMISSION_X)`, never `!perms & PERMISSION_X` (always 0). The
+  linter reports the constant case as warning 20028.
 - Every request needs its event: `llListen` a `listen` event, `llSensorRepeat`
   a `sensor` or `no_sensor` event, in the state that makes the request (a
   state change releases listens and repeating sensors); `llSetTimerEvent`,
