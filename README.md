@@ -241,7 +241,9 @@ diagnostic. Each option has its own folder (`scripts/switch/`,
 scripts are kept verbatim instead: one that lslint finds fault with comes
 with a `.expected` file, and `lslint -m -s -#` must print exactly that file.
 `python -m unittest test_lslcheck test_lsltest test_update_builtins
-test_import_examples` covers the Python side.
+test_import_examples` covers the Python side; `test_lsltest` also runs every
+wiki example through lsltest (same verdict as lslint from its parser, a
+smoke run without script error).
 
 ## Updating the builtins
 

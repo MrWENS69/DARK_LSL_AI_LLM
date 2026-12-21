@@ -46,6 +46,13 @@ the published code, not false alarms of lslint (secondlife/create
 | `llapplyimpulse_1`, `llejectfromland_1`, `lltriggersoundlimited_2` | E20001 shadowing | a local declared with the name of a global |
 | `llgetlinknumber_2`, `lllistsortstrided_2`, `llmessagelinked_4`, `llsettext_11` | E20009 unused | variables declared and never used (a colour table, sort orders...) |
 
+`python -m unittest test_lsltest` runs them through lsltest too: its parser
+must accept every script lslint accepts and reject the one with a syntax
+error, and every script lslint accepts must survive a smoke run (load,
+`state_entry`, one touch) without a script error. The few that do not are
+listed in `WIKI_KNOWN_FAILURES` of `test_lsltest.py` with the reason
+(deliberate endless loops, builtins lsltest does not model yet).
+
 ## Refreshing
 
 The files are generated: never edit them by hand.

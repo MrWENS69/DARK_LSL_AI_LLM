@@ -803,6 +803,84 @@ class WikiFactsTest(LslTestCase):
         self.assertEqual(sim.ll_GetWallclock(sim.objects[0].scripts[0]), 77200.0)
 
 
+WIKI_EXAMPLES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scripts", "wiki_examples")
+
+# Wiki examples that do not run cleanly in lsltest, with the text the failure must contain and why.
+# A script listed here that starts to run cleanly fails the test: take it off the list.
+WIKI_KNOWN_FAILURES = {
+    "llmessagelinked_2": ("looping", "deliberate endless link-message loop (the page's Message_Total_Lack_Of_Control)"),
+    "llgetvel_2": ("the script is looping", "deliberate endless jump loop"),
+    "llgetsubstring_2": ("statements in one handler", "busy-waits for llGetWallclock to change: lsltest's clock "
+                                                      "only moves between events"),
+    "llgetenergy_1": ("the script is looping", "llGetEnergy is not modelled and returns 0.0 (#50)"),
+    "llgetenergy_2": ("the script is looping", "llGetEnergy is not modelled and returns 0.0 (#50)"),
+    "llsetcolor_2": ("modulo by zero", "llGetNumberOfSides is not modelled and returns 0 (#50)"),
+    "llsetprimitiveparams_5": ("division by zero", "llGetScale is not modelled and returns ZERO_VECTOR (#50)"),
+    "llsetlinkprimitiveparamsfast_6": ("division by zero", "llGetScale is not modelled and returns ZERO_VECTOR (#50)"),
+}
+
+
+@unittest.skipUnless(os.path.isdir(WIKI_EXAMPLES), "scripts/wiki_examples is not there")
+class WikiExamplesTest(unittest.TestCase):
+    """Every Second Life wiki example of the corpus (import_examples.py) through lsltest.
+
+    The .expected file next to a script holds lslint's report when it has one, so no lslint binary is needed."""
+
+    def examples(self):
+        for name in sorted(os.listdir(WIKI_EXAMPLES)):
+            if name.endswith(".lsl"):
+                path = os.path.join(WIKI_EXAMPLES, name)
+                expected = path[:-4] + ".expected"
+                report = ""
+                if os.path.exists(expected):
+                    with open(expected, encoding="utf-8") as handle:
+                        report = handle.read()
+                yield name[:-4], path, report
+
+    def test_the_corpus_is_there(self):
+        self.assertGreater(len(list(self.examples())), 400)
+
+    def test_parser_agrees_with_lslint(self):
+        for name, path, report in self.examples():
+            with self.subTest(name), open(path, encoding="utf-8") as handle:
+                source = handle.read()
+                if "[E10019]" in report:                      # lslint: syntax error
+                    with self.assertRaises(LslSyntaxError):
+                        parse(source)
+                else:
+                    parse(source)
+
+    def test_smoke_run(self):
+        """Load, state_entry, one touch: no Python exception, no script error, except the known failures."""
+        for name, path, report in self.examples():
+            if "ERROR::" in report:                          # lslint rejects it: Second Life would not compile it
+                continue
+            with self.subTest(name):
+                sim = Simulator()
+                # A tenth of the usual guard: a busy loop stops in a second on any machine, before the
+                # wall-clock guard of the handler, so the failure text does not depend on the speed of the runner.
+                sim.max_statements = 200000
+                failure = None
+                try:
+                    sim.load(path)
+                    sim.start()
+                    sim.touch()
+                except RuntimeError as err:                  # the simulator's guard against scripts posting forever
+                    failure = str(err)
+                if failure is None and sim.errors:
+                    failure = str(sim.errors[0][1])
+                if name in WIKI_KNOWN_FAILURES:
+                    text, why = WIKI_KNOWN_FAILURES[name]
+                    self.assertIsNotNone(failure, "%s runs cleanly now (%s): take it off the list" % (name, why))
+                    self.assertIn(text, failure)
+                else:
+                    self.assertIsNone(failure)
+
+    def test_known_failures_are_in_the_corpus(self):
+        names = set(name for name, path, report in self.examples())
+        self.assertEqual(set(WIKI_KNOWN_FAILURES) - names, set())
+
+
 class CliTest(unittest.TestCase):
     def test_exit_codes(self):
         import io
