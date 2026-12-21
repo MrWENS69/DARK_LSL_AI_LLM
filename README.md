@@ -130,7 +130,9 @@ exit codes. Both get builtins that match the live grid.
   refresh of the wiki examples and AVsitter that does the same when an
   example changed (not when only the upstream commit did), and says in the
   pull request how lslint and lsltest took the new code; release
-  binaries for the four platforms on a tag. The upstream CircleCI
+  binaries for the four platforms as soon as a release pull request (a new
+  version in `lsltest/_version.py`) reaches master: the workflow tags it and
+  publishes, with the ChangeLog entry as release notes. The upstream CircleCI
   configuration is removed.
 - **Knowledge for assistants**: `skills/lsl-dev/` is a ready-to-install
   skill for Claude Code and a readable checklist for any other assistant. Its

@@ -24,7 +24,7 @@ personal data, credentials, or anything that belongs to a private project.
 | `test.sh` | Runs the corpus with `-A` assertion checking; a script with a `.expected` file must produce exactly that report instead. |
 | `skills/lsl-dev/` | Installable skill for Claude Code, readable by any assistant. `references/` holds the LSL facts and the error code table. |
 | `gen_error_codes.py` | Regenerates `skills/lsl-dev/references/error-codes.md` from the logger tables. |
-| `.github/workflows/` | CI on Linux, macOS and Windows, plus the Python side on Python 3.8; daily builtins and reference refresh (opens a pull request, closes the ones it supersedes); weekly refresh of the third-party corpus (`update-examples.yml`, same pattern, only when an example changed); releases on tags. |
+| `.github/workflows/` | CI on Linux, macOS and Windows, plus the Python side on Python 3.8; daily builtins and reference refresh (opens a pull request, closes the ones it supersedes); weekly refresh of the third-party corpus (`update-examples.yml`, same pattern, only when an example changed); releases when a version bump reaches master (`release.yml`, notes from `.github/release-notes.sh`). |
 
 ## Build and test
 
@@ -136,14 +136,19 @@ before merging.
 - Pull requests target `master`. Development happens on short-lived
   branches that are fast-forwarded onto `master` once reviewed; there is no
   other long-lived branch.
-- A tag `vX.Y.Z` triggers the release workflow, which builds Linux, macOS
-  (Apple Silicon and Intel) and Windows binaries, publishes `SHA256SUMS.txt`
-  and attaches everything to a GitHub release. `lslcheck.py` downloads from
-  there, so the asset names (`lslint_<tag>_<platform>.zip`) are a contract.
-- Numbering: after v1.5.0 each further delivery is a patch release (v1.5.1,
-  v1.5.2...) unless the owner decides otherwise. A release commit sets
-  `lsltest/_version.py`, adds the `ChangeLog` entry and updates the version
-  examples of `README.md` and `build_win64.cmd`.
+- A release pull request merged on master starts the release: when
+  `lsltest/_version.py` reaches a version that has no tag, the release
+  workflow tags `vX.Y.Z` on that commit, builds Linux, macOS (Apple Silicon
+  and Intel) and Windows binaries, publishes `SHA256SUMS.txt` and attaches
+  everything to a GitHub release whose notes are the `ChangeLog` entry
+  (`.github/release-notes.sh`) and the generated list of pull requests. A tag
+  pushed by hand works too. `lslcheck.py` downloads from there, so the asset
+  names (`lslint_<tag>_<platform>.zip`) are a contract.
+- Numbering and rhythm: the releases after v1.5.0 are patch releases
+  (v1.5.1, v1.5.2...), one at the end of a series of work, not one per pull
+  request, unless the owner decides otherwise. A release commit sets
+  `lsltest/_version.py`, adds the `ChangeLog` entry (the release notes) and
+  updates the version examples of `README.md` and `build_win64.cmd`.
 - Delete a branch once its pull request is merged.
 
 ## Keeping up with the other forks
