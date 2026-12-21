@@ -408,8 +408,11 @@ Inc., licensed under CC BY-SA 3.0 (or CC0 1.0 where their header or entry
 says so); see the README of that folder. The
 scripts of `scripts/avsitter/` are subject to the Mozilla Public License
 2.0, copyright the AVsitter Contributors (`LICENSE` in that folder). The
-`.l` and `.y` files are based on samples provided by Linden Lab. `builtins.txt`
-is derived from Linden Lab's lsl-definitions (MIT license).
+`.l` and `.y` files are based on samples provided by Linden Lab. `builtins.txt`,
+`lsltest/data/lsl_doc.json` and the builtins compiled into `lslint` are derived
+from Linden Lab's lsl-definitions (MIT license). `NOTICE.md` carries the
+notices of this third-party material; the package and every release zip ship
+it.
 
 **Warning** (from upstream, still true): `lslint` faithfully reproduces the
 quirks of the LSL compiler circa 2006, with constants as lexer tokens, events
