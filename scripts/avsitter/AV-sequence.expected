@@ -1,3 +1,2 @@
  WARN:: (120, 28): [E20024] Increment or decrement in the left operand of `&&' always runs: LSL does not short-circuit && and ||, and the right operand is evaluated first. Use a nested if.
- WARN:: (445, 69): [E20024] Call to a user function (it may act or fail) in the right operand of `||' always runs: LSL does not short-circuit && and ||, and the right operand is evaluated first. Use a nested if.
-TOTAL:: Errors: 0  Warnings: 2
+TOTAL:: Errors: 0  Warnings: 1

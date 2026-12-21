@@ -4,6 +4,4 @@
  WARN:: (116, 11): [E20001] Declaration of `volume' in this scope shadows previous declaration at (35, 7)
  WARN:: (126, 33): [E20001] Declaration of `anim_name' in this scope shadows previous declaration at (29, 8)
  WARN:: (137, 38): [E20001] Declaration of `anim_name' in this scope shadows previous declaration at (29, 8)
- WARN:: (821, 38): [E20024] Call to a user function (it may act or fail) in the right operand of `&&' always runs: LSL does not short-circuit && and ||, and the right operand is evaluated first. Use a nested if.
- WARN:: (886, 69): [E20024] Call to a user function (it may act or fail) in the right operand of `||' always runs: LSL does not short-circuit && and ||, and the right operand is evaluated first. Use a nested if.
-TOTAL:: Errors: 0  Warnings: 8
+TOTAL:: Errors: 0  Warnings: 6

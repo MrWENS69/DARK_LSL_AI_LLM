@@ -2,7 +2,7 @@ Source: https://github.com/AVsitter/AVsitter
 Commit: 4cf0c3c5de9636ff98a58f1e1cce4c7f072774ac
 Date: 2026-09-16
 License: Mozilla Public License 2.0 (LICENSE in this folder, notice at the top of each script)
-Scripts: 38, byte for byte as in the commit, 30 with diagnostics in a .expected file
+Scripts: 38, byte for byte as in the commit, 28 with diagnostics in a .expected file
 Files (name, SHA-256 with CRLF read as LF, path in the repository):
 AVsitter1-AVadjuster.lsl  c76d8a3aba62b6ae08e7e150d6725a504280ec855cd18c286d7da26cd1a1caa0  AVsitter1/AVadjuster.lsl
 AVsitter1-AVplus.lsl  9f2305adb02ea9cb48383bcb93e401e0556e2a4385f320e8440622d2bdf5da4e  AVsitter1/AVplus.lsl

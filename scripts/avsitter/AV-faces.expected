@@ -2,5 +2,4 @@
  WARN:: ( 75,  1): [E20009] function `Out' declared but never used.
  WARN:: ( 89,  8): [E20009] function `Key2Number' declared but never used.
  WARN:: (106,  8): [E20009] function `element' declared but never used.
- WARN:: (211, 17): [E20024] Call to a user function (it may act or fail) in the left operand of `&&' always runs: LSL does not short-circuit && and ||, and the right operand is evaluated first. Use a nested if.
-TOTAL:: Errors: 0  Warnings: 5
+TOTAL:: Errors: 0  Warnings: 4

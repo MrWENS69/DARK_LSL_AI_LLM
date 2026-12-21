@@ -1,8 +1,4 @@
  WARN:: ( 17,  7): [E20009] variable `version' declared but never used.
  WARN:: ( 24,  8): [E20009] variable `rot_offset' declared but never used.
  WARN:: ( 25,  8): [E20009] variable `pos_offset' declared but never used.
- WARN:: (215, 25): [E20024] Call to a user function (it may act or fail) in the left operand of `&&' always runs: LSL does not short-circuit && and ||, and the right operand is evaluated first. Use a nested if.
- WARN:: (215, 62): [E20024] Call to a user function (it may act or fail) in the right operand of `&&' always runs: LSL does not short-circuit && and ||, and the right operand is evaluated first. Use a nested if.
- WARN:: (219, 30): [E20024] Call to a user function (it may act or fail) in the left operand of `&&' always runs: LSL does not short-circuit && and ||, and the right operand is evaluated first. Use a nested if.
- WARN:: (219, 67): [E20024] Call to a user function (it may act or fail) in the right operand of `&&' always runs: LSL does not short-circuit && and ||, and the right operand is evaluated first. Use a nested if.
-TOTAL:: Errors: 0  Warnings: 7
+TOTAL:: Errors: 0  Warnings: 3

@@ -385,6 +385,24 @@ static bool is_effect_free_builtin(const char *name) {
    return false;
 }
 
+// What each user function does that a caller can notice, directly or through the
+// user functions it calls: the description reported when it is called in an operand
+// of && or ||, or NULL when it only reads and computes. Filled once per script
+// before the walk (LLScriptScript::final_pre_checks).
+typedef std::map<std::string, const char *> EffectOf;
+static EffectOf user_function_effect;
+
+// True when the divisor of a `/', `%', `/=' or `%=' is a number that can be zero.
+static bool divisor_can_be_zero(LLASTNode *node) {
+   LLASTNode *divisor = node->get_child(1);
+   LLScriptConstant *c = divisor ? divisor->get_constant_value() : NULL;
+   LST_TYPE t = (divisor && divisor->get_type()) ? divisor->get_type()->get_itype() : LST_NULL;
+   if (t != LST_INTEGER && t != LST_FLOATINGPOINT) return false;
+   if (c && c->get_node_sub_type() == NODE_INTEGER_CONSTANT && ((LLScriptIntegerConstant *)c)->get_value() != 0) return false;
+   if (c && c->get_node_sub_type() == NODE_FLOAT_CONSTANT && ((LLScriptFloatConstant *)c)->get_value() != 0.0f) return false;
+   return true;
+}
+
 // Returns a description of the first thing in the subtree that acts or can fail, or NULL.
 // Nested && / || expressions are skipped: they report their own operands.
 static const char *find_effect_or_failure(LLASTNode *node) {
@@ -399,8 +417,12 @@ static const char *find_effect_or_failure(LLASTNode *node) {
          LLScriptIdentifier *id = (LLScriptIdentifier *)node->get_child(0);
          LLScriptSymbol *symbol = id ? id->get_symbol() : NULL;
          if (symbol == NULL) return NULL;   // undeclared or deprecated: already reported as an error
-         if (symbol->get_sub_type() != SYM_BUILTIN) return "Call to a user function (it may act or fail)";
-         if (!is_effect_free_builtin(id->get_name())) return "Call to a builtin that acts";
+         if (symbol->get_sub_type() != SYM_BUILTIN) {
+            // A function that only reads and computes changes nothing by running: its arguments are checked below.
+            EffectOf::iterator f = user_function_effect.find(id->get_name());
+            if (f == user_function_effect.end()) return "Call to a user function (it may act or fail)";
+            if (f->second) return f->second;
+         } else if (!is_effect_free_builtin(id->get_name())) return "Call to a builtin that acts";
       } else {
          switch (op) {
             case '=': case ADD_ASSIGN: case SUB_ASSIGN: case MUL_ASSIGN: case DIV_ASSIGN: case MOD_ASSIGN:
@@ -408,16 +430,9 @@ static const char *find_effect_or_failure(LLASTNode *node) {
             case INC_OP: case DEC_OP: case POSTINC_OP: case POSTDEC_OP:
                return "Increment or decrement";
             case '/': case '%':
-               {
-                  // Only a number divisor can raise a Math Error, and only when it can be zero.
-                  LLASTNode *divisor = node->get_child(1);
-                  LLScriptConstant *c = divisor ? divisor->get_constant_value() : NULL;
-                  LST_TYPE t = (divisor && divisor->get_type()) ? divisor->get_type()->get_itype() : LST_NULL;
-                  if (t != LST_INTEGER && t != LST_FLOATINGPOINT) break;
-                  if (c && c->get_node_sub_type() == NODE_INTEGER_CONSTANT && ((LLScriptIntegerConstant *)c)->get_value() != 0) break;
-                  if (c && c->get_node_sub_type() == NODE_FLOAT_CONSTANT && ((LLScriptFloatConstant *)c)->get_value() != 0.0f) break;
-                  return "Division or modulo (can raise a Math Error)";
-               }
+               // Only a number divisor can raise a Math Error, and only when it can be zero.
+               if (divisor_can_be_zero(node)) return "Division or modulo (can raise a Math Error)";
+               break;
          }
       }
    }
@@ -504,13 +519,50 @@ static void collect_global_writes(LLASTNode *node, std::set<std::string> &writes
       collect_global_writes(child, writes, calls);
 }
 
+// The first thing one function body does that a caller can notice: a call to a builtin
+// that acts, a write to a global, a division or modulo that can raise a Math Error, a
+// state change. Writes to its locals and parameters do not count: they end with the call.
+// Nested && / || count too: their operands always run.
+static void collect_direct_effect(LLASTNode *node, const char *&effect) {
+   LLASTNode *child;
+   LLScriptIdentifier *id;
+   LLScriptSymbol *symbol;
+   int op;
+   if (node == NULL || effect) return;
+   if (node->get_node_type() == NODE_EXPRESSION) {
+      op = ((LLScriptExpression *)node)->get_operation();
+      if (node->get_node_sub_type() == NODE_FUNCTION_EXPRESSION) {
+         id = (LLScriptIdentifier *)node->get_child(0);
+         symbol = id ? id->get_symbol() : NULL;
+         if (symbol && symbol->get_sub_type() == SYM_BUILTIN && !is_effect_free_builtin(id->get_name()))
+            effect = "Call to a user function that acts";
+      } else {
+         id = assignment_target(node);
+         if (id && id->get_symbol() && id->get_symbol()->get_sub_type() == SYM_GLOBAL)
+            effect = "Call to a user function that writes a global variable";
+         else if ((op == '/' || op == '%' || op == DIV_ASSIGN || op == MOD_ASSIGN) && divisor_can_be_zero(node))
+            effect = "Call to a user function that can raise a Math Error";
+      }
+   } else if (node->get_node_type() == NODE_STATEMENT && node->get_node_sub_type() == NODE_STATE_STATEMENT) {
+      effect = "Call to a user function that changes state";
+   }
+   for (child = node->get_children(); child; child = child->get_next())
+      collect_direct_effect(child, effect);
+}
+
 static void collect_functions(LLASTNode *node, NameSets &calls_of) {
    LLASTNode *child;
    LLScriptIdentifier *id;
+   const char *effect;
    if (node == NULL) return;
    if (node->get_node_type() == NODE_GLOBAL_FUNCTION) {
       id = (LLScriptIdentifier *)node->get_child(0);
-      if (id) collect_global_writes(node->get_child(2), global_writes_of[id->get_name()], calls_of[id->get_name()]);
+      if (id) {
+         collect_global_writes(node->get_child(2), global_writes_of[id->get_name()], calls_of[id->get_name()]);
+         effect = NULL;
+         collect_direct_effect(node->get_child(2), effect);
+         user_function_effect[id->get_name()] = effect;
+      }
       return;
    }
    for (child = node->get_children(); child; child = child->get_next())
@@ -523,6 +575,7 @@ void LLScriptScript::final_pre_checks() {
    std::set<std::string>::iterator c;
    bool changed = true;
    global_writes_of.clear();
+   user_function_effect.clear();
    if (!warn_side_effects) return;
    collect_functions(this, calls_of);          // the global storages are siblings under the script node
    while (changed) {                       // a function also writes what the functions it calls write
@@ -535,6 +588,22 @@ void LLScriptScript::final_pre_checks() {
             size_t before = mine.size();
             mine.insert(theirs.begin(), theirs.end());
             if (mine.size() != before) changed = true;
+         }
+      }
+   }
+   changed = true;
+   while (changed) {                       // a function also does what the functions it calls do
+      changed = false;
+      for (f = calls_of.begin(); f != calls_of.end(); ++f) {
+         EffectOf::iterator mine = user_function_effect.find(f->first);
+         if (mine == user_function_effect.end() || mine->second) continue;
+         for (c = f->second.begin(); c != f->second.end(); ++c) {
+            EffectOf::iterator theirs = user_function_effect.find(*c);
+            if (theirs != user_function_effect.end() && theirs->second) {
+               mine->second = theirs->second;
+               changed = true;
+               break;
+            }
          }
       }
    }

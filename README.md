@@ -64,11 +64,13 @@ exit codes. Both get builtins that match the live grid.
 - **New check `-s`** (warnings 20024 and 20025, printed `[E20024]` and
   `[E20025]`): LSL evaluates both
   operands of `&&` and `||` unconditionally, right operand first. The check
-  reports an operand that acts or can fail: a call to one of your own
-  functions, a call to a builtin that acts (`llSay`, `llListen`,
-  `llGetNotecardLine`...), an assignment, `++`/`--`, a division or a modulo
-  by a non-literal. Pure reads and computations (`llGetOwner`, `llList2*`,
-  `llAbs`...) are not reported, and neither is a forced delay alone
+  reports an operand that acts or can fail: a call to a builtin that acts
+  (`llSay`, `llListen`, `llGetNotecardLine`...), a call to one of your own
+  functions that acts, writes a global, can raise a Math Error or changes
+  state (directly or through the functions it calls), an assignment,
+  `++`/`--`, a division or a modulo by a non-literal. Pure reads and
+  computations (`llGetOwner`, `llList2*`, `llAbs`, a helper of yours that
+  only reads and computes) are not reported, and neither is a forced delay alone
   (`llModPow`, `llXorBase64Strings`, `llGetParcelPrimOwners`): the script
   stalls, nothing changes. The second rule (warning 20025) reports a
   variable written in one function argument, list element, vector or

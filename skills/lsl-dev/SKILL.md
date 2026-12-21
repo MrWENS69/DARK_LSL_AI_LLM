@@ -51,12 +51,13 @@ repository README) or ask the human for the binary. Do not skip the lint.
 ## Rules that are not negotiable
 
 - `&&` and `||` evaluate **both** operands, **right one first**. Inside a
-  compound condition put nothing that acts or can fail: no call to one of
-  your own functions, no call to a builtin that acts (`llSay`, `llListen`,
-  `llGetNotecardLine`...), no assignment, no `++`/`--`, no division or
-  modulo. Pure reads and computations (`llGetOwner`, `llList2String`,
-  `llAbs`) are fine. Use nested `if` for everything else. The linter reports
-  this as warning 20024, printed `[E20024]`.
+  compound condition put nothing that acts or can fail: no call to a builtin
+  that acts (`llSay`, `llListen`, `llGetNotecardLine`...), no call to one of
+  your own functions that acts, writes a global or divides, no assignment,
+  no `++`/`--`, no division or modulo. Pure reads and computations
+  (`llGetOwner`, `llList2String`, `llAbs`, a helper of yours that only reads
+  and computes) are fine. Use nested `if` for everything else. The linter
+  reports this as warning 20024, printed `[E20024]`.
 - Never write a variable in one function argument, list element, vector or
   rotation component and use it in another (`f(i++, i)`, `[i, i += 1]`):
   Linden Lab does not document the order they are evaluated in. The linter

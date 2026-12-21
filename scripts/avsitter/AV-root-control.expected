@@ -2,6 +2,4 @@
  WARN:: ( 23,  9): [E20009] variable `KEY_TAKEN' declared but never used.
  WARN:: ( 29,  5): [E20009] variable `key_request' declared but never used.
  WARN:: ( 32,  1): [E20009] function `Out' declared but never used.
- WARN:: ( 61, 45): [E20024] Call to a user function (it may act or fail) in the right operand of `&&' always runs: LSL does not short-circuit && and ||, and the right operand is evaluated first. Use a nested if.
- WARN:: ( 67, 47): [E20024] Call to a user function (it may act or fail) in the left operand of `||' always runs: LSL does not short-circuit && and ||, and the right operand is evaluated first. Use a nested if.
-TOTAL:: Errors: 0  Warnings: 6
+TOTAL:: Errors: 0  Warnings: 4

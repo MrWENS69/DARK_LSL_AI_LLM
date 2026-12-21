@@ -4,7 +4,5 @@
  WARN:: (123,  1): [E20009] function `options_menu' declared but never used.
  WARN:: (175,  1): [E20009] function `wipe_sit_targets' declared but never used.
  WARN:: (188,  1): [E20009] function `primcount_error' declared but never used.
- WARN:: (229, 51): [E20024] Call to a user function (it may act or fail) in the right operand of `&&' always runs: LSL does not short-circuit && and ||, and the right operand is evaluated first. Use a nested if.
- WARN:: (229, 88): [E20024] Call to a user function (it may act or fail) in the right operand of `&&' always runs: LSL does not short-circuit && and ||, and the right operand is evaluated first. Use a nested if.
  WARN:: (262,  1): [E20009] function `prep' declared but never used.
-TOTAL:: Errors: 0  Warnings: 9
+TOTAL:: Errors: 0  Warnings: 7
