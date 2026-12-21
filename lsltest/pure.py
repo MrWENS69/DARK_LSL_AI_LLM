@@ -846,6 +846,40 @@ def llRot2Up(r):
     return vec_rotate(Vector(0.0, 0.0, 1.0), r)
 
 
+def llAxes2Rot(fwd, left, up):
+    """The rotation whose llRot2Fwd, llRot2Left and llRot2Up are the three axes (mutually orthogonal unit vectors).
+
+    The matrix with the rows fwd, left, up turned into a quaternion: trace first, else the largest diagonal
+    term, the standard method (Shoemake), as in the open-source math library of the Second Life viewer."""
+    m = (fwd, left, up)
+    trace = m[0][0] + m[1][1] + m[2][2]
+    if trace > 0.0:
+        s = math.sqrt(trace + 1.0)
+        w = s / 2.0
+        s = 0.5 / s
+        return Rotation((m[1][2] - m[2][1]) * s, (m[2][0] - m[0][2]) * s, (m[0][1] - m[1][0]) * s, w)
+    i = 0
+    if m[1][1] > m[0][0]:
+        i = 1
+    if m[2][2] > m[i][i]:
+        i = 2
+    j = (i + 1) % 3
+    k = (j + 1) % 3
+    s = math.sqrt(max(0.0, m[i][i] - (m[j][j] + m[k][k]) + 1.0))
+    q = [0.0, 0.0, 0.0]
+    q[i] = s * 0.5
+    if s != 0.0:
+        s = 0.5 / s
+    q[j] = (m[i][j] + m[j][i]) * s
+    q[k] = (m[i][k] + m[k][i]) * s
+    return Rotation(q[0], q[1], q[2], (m[j][k] - m[k][j]) * s)
+
+
+# llXorBase64Strings and llXorBase64StringsCorrect are deprecated and deliberately not modelled: the official
+# pages only say that the first XORs "incorrectly" and the second "correctly (unless nulls are present)",
+# which is not enough to reproduce either. Scripts should use llXorBase64.
+
+
 def llAngleBetween(a, b):
     dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
     return f32(2.0 * math.acos(_clamp1(abs(dot))))

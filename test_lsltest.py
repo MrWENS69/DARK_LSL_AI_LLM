@@ -692,6 +692,68 @@ class GridBehaviourTest(LslTestCase):
         self.assertEqual(owner_heard(sim), ["abc, abd", "00"])
 
 
+class Axes2RotTest(unittest.TestCase):
+    """llAxes2Rot: the rotation whose forward, left and up axes are the three given vectors."""
+
+    ROTATIONS = [
+        "ZERO_ROTATION",
+        "llEuler2Rot(<10.0, -50.0, 130.0> * DEG_TO_RAD)",
+        "llEuler2Rot(<180.0, 0.0, 0.0> * DEG_TO_RAD)",      # trace -1: the largest-diagonal branches
+        "llEuler2Rot(<0.0, 180.0, 0.0> * DEG_TO_RAD)",
+        "llEuler2Rot(<0.0, 0.0, 180.0> * DEG_TO_RAD)",
+        "llAxisAngle2Rot(<1.0, 2.0, 3.0>, 3.0)",
+        "llAxisAngle2Rot(<-3.0, 1.0, 0.5>, 2.5)",
+    ]
+
+    def numbers(self, text):
+        return [float(n) for n in text.strip("<>").split(",")]
+
+    def test_identity(self):
+        self.assertEqual(run_expr("llAxes2Rot(<1.0, 0.0, 0.0>, <0.0, 1.0, 0.0>, <0.0, 0.0, 1.0>)"),
+                         "<0.00000, 0.00000, 0.00000, 1.00000>")
+
+    def test_example_of_the_official_page(self):
+        # Second Life prints <-0.00000, 0.00000, 90.00000>: (j, -i, k) is (i, j, k) turned 90 degrees about z
+        got = self.numbers(run_expr("llRot2Euler(llAxes2Rot(<0.0, 1.0, 0.0>, <-1.0, 0.0, 0.0>, <0.0, 0.0, 1.0>)) * RAD_TO_DEG"))
+        for value, wanted in zip(got, [0.0, 0.0, 90.0]):
+            self.assertAlmostEqual(value, wanted, places=4)
+
+    def test_round_trips(self):
+        for rot in self.ROTATIONS:
+            with self.subTest(rot):
+                self.assertLess(self.round_trip(rot), 1e-3)
+
+    def round_trip(self, rot):
+        sim = run_script("""default { state_entry() {
+            rotation r = %s;
+            llOwnerSay((string)llAngleBetween(r, llAxes2Rot(llRot2Fwd(r), llRot2Left(r), llRot2Up(r))));
+        } }""" % rot)
+        return float(owner_heard(sim)[-1])
+
+    def test_the_three_forms_with_two_axes(self):
+        for rot in self.ROTATIONS:
+            with self.subTest(rot):
+                sim = run_script("""default { state_entry() {
+                    rotation r = %s;
+                    vector fwd = llRot2Fwd(r); vector left = llRot2Left(r); vector up = llRot2Up(r);
+                    rotation full = llAxes2Rot(fwd, left, up);
+                    llOwnerSay((string)llAngleBetween(full, llAxes2Rot(fwd, left, fwd %% left)));
+                    llOwnerSay((string)llAngleBetween(full, llAxes2Rot(left %% up, left, up)));
+                    llOwnerSay((string)llAngleBetween(full, llAxes2Rot(fwd, up %% fwd, up)));
+                } }""" % rot)
+                for angle in owner_heard(sim):
+                    self.assertLess(float(angle), 1e-3)
+
+    def test_unit_quaternion_in_single_precision(self):
+        sim = run_script("""default { state_entry() {
+            rotation r = llAxes2Rot(llRot2Fwd(llAxisAngle2Rot(<1.0, 2.0, 3.0>, 3.0)),
+                                    llRot2Left(llAxisAngle2Rot(<1.0, 2.0, 3.0>, 3.0)),
+                                    llRot2Up(llAxisAngle2Rot(<1.0, 2.0, 3.0>, 3.0)));
+            llOwnerSay((string)(r.x * r.x + r.y * r.y + r.z * r.z + r.s * r.s));
+        } }""")
+        self.assertAlmostEqual(float(owner_heard(sim)[-1]), 1.0, places=5)
+
+
 class GuardTest(LslTestCase):
     """lsltest's own limits, each one reached on purpose."""
 
