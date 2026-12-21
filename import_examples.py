@@ -37,8 +37,9 @@ Usage:
 Every .lsl and .expected file of the source's folder is rewritten or removed;
 README.md stays. The wiki source also writes lsltest/data/lsl_examples.json:
 every LSL block of every page, fragments included, with its page and, for a
-complete script, what lslint says about it; `lslcheck --doc NAME --examples`
-prints them. Nothing is written when the source cannot be read, lslint is
+complete script, what lslint says about it, and the introduction, caveats and
+notes of each page as plain text; `lslcheck --doc NAME --examples` and
+`--notes` print them. Nothing is written when the source cannot be read, lslint is
 missing, or two scripts would get the same name.
 
 Exit status: 0 written, anything else a failure before anything was written.
