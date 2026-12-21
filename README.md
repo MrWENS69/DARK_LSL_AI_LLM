@@ -84,7 +84,11 @@ exit codes. Both get builtins that match the live grid.
   `lsltest/data/lsl_doc.json`, so it is as current as the builtins. A prefix
   lists the signatures of the matching names, case-insensitive, sixty at
   most (`lslcheck --doc CHANGED_`); `--json` gives the entries as data. Put
-  `--doc` last: every argument after it is a name.
+  `--doc` last: every argument after it is a name. `--examples` adds the
+  official examples of the Second Life wiki for the name (738 code blocks on
+  386 function pages, complete scripts and fragments, each complete script
+  with what lslint says about it), from `lsltest/data/lsl_examples.json`,
+  which `import_examples.py` writes with the corpus.
 - **Three bug fixes** in the analyzer: an uninitialized switch-depth counter
   made error 10033 (break outside switch) appear or vanish depending on the
   environment, a dangling symbol pointer in `-F` mode produced random "Not all
@@ -176,6 +180,7 @@ AI assistants:
 ```
 lslcheck [options] PATH...        files, or directories scanned for *.lsl
 lslcheck --doc NAME...            reference of functions, events, constants (exact name or prefix)
+lslcheck --doc NAME... --examples the same, with the official examples of the Second Life wiki
   --strict          warnings fail too
   --json            JSON report on stdout instead of text
   -q, --quiet       only the summary line
@@ -210,7 +215,11 @@ apply `deprecated`, `pure`, `god-mode`, `experience` (true) and
 `requires-permission` (a list of `PERMISSION_*`). An event has `args` and
 `tooltip`; a constant `type`, `value` (text, as in `builtins.txt`), `tooltip`
 and when deprecated `use`. `args` is a list of `[name, type, tooltip]`
-triples. The hyphenated keys are Linden Lab's own field names.
+triples. The hyphenated keys are Linden Lab's own field names. With
+`--examples`, a name that has examples also has `examples`: `{"url", "wiki",
+"license", "blocks": [{"code", "complete", "script", "lslint"}]}` (`script`
+and `lslint` for complete scripts only), and the report has
+`examples_source`: `{"source", "commit", "copyright", "attribution"}`.
 
 ## Building
 
@@ -357,9 +366,10 @@ One Song, Otacon Falcone, Shokra Patel.
 All code is public domain unless otherwise noted; the `LICENSE` file carries
 the Unlicense dedication. LSL scripts in `scripts/`
 are from various sources and the property of their respective owners. The
-scripts of `scripts/wiki_examples/` are content adapted from the Second Life
-Wiki, copyright Linden Research, Inc., licensed under CC BY-SA 3.0 (or CC0
-1.0 where their header says so); see the README of that folder. The
+scripts of `scripts/wiki_examples/` and the code in `lsltest/data/lsl_examples.json`
+are content adapted from the Second Life Wiki, copyright Linden Research,
+Inc., licensed under CC BY-SA 3.0 (or CC0 1.0 where their header or entry
+says so); see the README of that folder. The
 scripts of `scripts/avsitter/` are subject to the Mozilla Public License
 2.0, copyright the AVsitter Contributors (`LICENSE` in that folder). The
 `.l` and `.y` files are based on samples provided by Linden Lab. `builtins.txt`

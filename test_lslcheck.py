@@ -238,6 +238,9 @@ class DocTest(unittest.TestCase):
         patcher = mock.patch.object(lslcheck, "doc_file", lambda: self.fixture)
         patcher.start()
         self.addCleanup(patcher.stop)
+        patcher = mock.patch.object(lslcheck, "examples_file", lambda: None)     # no examples: see DocExamplesTest
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def run_doc(self, *argv):
         out = io.StringIO()
@@ -297,6 +300,84 @@ class DocTest(unittest.TestCase):
         code, out = self.run_doc("ATTACH_RPEC")
         self.assertEqual(code, 0, out)
         self.assertIn("deprecated, use ATTACH_LEFT_PEC", out)
+
+
+EXAMPLES_FIXTURE = {
+    "source": "fixture", "commit": "0" * 40, "date": "2026-10-22", "copyright": "2007-2026 Linden Research, Inc.",
+    "attribution": "fixture attribution",
+    "examples": {
+        "llListen": {"url": "https://create.secondlife.com/script/lsl-reference/functions/lllisten/",
+                     "wiki": "https://wiki.secondlife.com/wiki/LlListen", "license": "CC BY-SA 3.0",
+                     "blocks": [{"code": "default { state_entry() { llListen(0, \"\", NULL_KEY, \"\"); } }\n",
+                                 "complete": True, "script": "lllisten_1", "lslint": "clean"},
+                                {"code": "llListen(5, \"\", llGetOwner(), \"\");\n", "complete": False},
+                                {"code": "default { touch_start() { } }\n", "complete": True, "script": "lllisten_3",
+                                 "lslint": "1 error"}]},
+        "llSleep": {"url": "https://create.secondlife.com/script/lsl-reference/functions/llsleep/", "wiki": "",
+                    "license": "CC0 1.0", "blocks": [{"code": "llSleep(1.0);\x1b[31m\n", "complete": False}]},
+    },
+}
+
+
+class DocExamplesTest(DocTest):
+    """--doc with lsl_examples.json: the hint on the card, --examples in text and JSON, a missing file."""
+
+    @classmethod
+    def setUpClass(cls):
+        DocTest.setUpClass()
+        cls.examples = os.path.join(cls.folder.name, "lsl_examples.json")
+        with open(cls.examples, "w", encoding="utf-8") as handle:
+            json.dump(EXAMPLES_FIXTURE, handle)
+
+    def setUp(self):
+        DocTest.setUp(self)
+        patcher = mock.patch.object(lslcheck, "examples_file", lambda: self.examples)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_the_card_says_how_many_examples(self):
+        code, out = self.run_doc("llListen")
+        self.assertEqual(code, 0, out)
+        self.assertIn("3 official examples: lslcheck --doc llListen --examples", out)
+        self.assertNotIn("--- example", out)
+        code, out = self.run_doc("listen")                     # no examples for the event: no hint
+        self.assertNotIn("official example", out)
+
+    def test_examples_follow_the_card(self):
+        code, out = self.run_doc("llListen", "--examples")
+        self.assertEqual(code, 0, out)
+        card, _, examples = out.partition("Examples of llListen: https://create.secondlife.com/")
+        self.assertTrue(card.startswith("integer llListen("))
+        self.assertIn("Content adapted from the Second Life Wiki, https://wiki.secondlife.com/wiki/LlListen, "
+                      "copyright 2007-2026 Linden Research, Inc., CC BY-SA 3.0", examples)
+        self.assertIn("--- example 1 of 3: complete script, lslint: clean\ndefault { state_entry()", examples)
+        self.assertIn("--- example 2 of 3: fragment\nllListen(5,", examples)
+        self.assertIn("--- example 3 of 3: complete script, lslint: 1 error", examples)
+
+    def test_cc0_page_and_control_characters(self):
+        code, out = self.run_doc("llSleep", "--examples")
+        self.assertIn("Linden Lab, dedicated to the public domain under CC0 1.0", out)
+        self.assertNotIn("\x1b", out)
+
+    def test_json_carries_the_examples_when_asked(self):
+        code, out = self.run_doc("llListen", "--json")
+        self.assertNotIn("examples", json.loads(out)["results"][0]["matches"][0])
+        code, out = self.run_doc("llListen", "--examples", "--json")
+        report = json.loads(out)
+        self.assertEqual(len(report["results"][0]["matches"][0]["examples"]["blocks"]), 3)
+        self.assertEqual(report["examples_source"]["commit"], "0" * 40)
+
+    def test_a_missing_examples_file_is_a_note(self):
+        err = io.StringIO()
+        with mock.patch.object(lslcheck, "examples_file", lambda: None), redirect_stderr(err):
+            code, out = self.run_doc("llListen", "--examples")
+        self.assertEqual(code, 0, out)
+        self.assertTrue(out.startswith("integer llListen("))
+        self.assertIn("lsl_examples.json not found", err.getvalue())
+
+    def test_examples_without_doc_is_a_usage_error(self):
+        with self.assertRaises(SystemExit), redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            lslcheck.main(["--examples", "script.lsl"])
 
 
 @unittest.skipUnless(os.path.isfile(BINARY), "lslint binary not built")

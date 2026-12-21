@@ -311,17 +311,55 @@ def format_text(result):
 _UNPRINTABLE = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 
 
-def doc_file():
-    """lsl_doc.json: next to this script in a checkout, inside the lsltest package when installed."""
-    local = os.path.join(HERE, "lsltest", "data", "lsl_doc.json")
+def data_file(name):
+    """A file of lsltest/data: next to this script in a checkout, inside the lsltest package when installed."""
+    local = os.path.join(HERE, "lsltest", "data", name)
     if os.path.isfile(local):
         return local
     try:
         import lsltest
     except ImportError:
         return None
-    installed = os.path.join(os.path.dirname(os.path.abspath(lsltest.__file__)), "data", "lsl_doc.json")
+    installed = os.path.join(os.path.dirname(os.path.abspath(lsltest.__file__)), "data", name)
     return installed if os.path.isfile(installed) else None
+
+
+def doc_file():
+    return data_file("lsl_doc.json")
+
+
+def examples_file():
+    """lsl_examples.json: the examples of the Second Life wiki's LSL reference (import_examples.py)."""
+    return data_file("lsl_examples.json")
+
+
+def load_examples(log):
+    path = examples_file()
+    if not path:
+        log("lsl_examples.json not found (run import_examples.py, or install the package): no examples")
+        return None
+    with open(path, "r", encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def examples_credit(page, examples):
+    """The attribution of one page: the wiki's license and copyright, or Linden Lab's CC0 dedication."""
+    if page.get("license") == "CC0 1.0":
+        return "Linden Lab, dedicated to the public domain under CC0 1.0"
+    return ("Content adapted from the Second Life Wiki, %s, copyright %s, CC BY-SA 3.0, "
+            "https://creativecommons.org/licenses/by-sa/3.0/" % (page.get("wiki") or "https://wiki.secondlife.com/",
+                                                                  examples.get("copyright", "Linden Research, Inc.")))
+
+
+def examples_text(name, page, examples):
+    """The examples of one page, numbered, with what each is, after the attribution."""
+    blocks = page["blocks"]
+    lines = ["Examples of %s: %s" % (name, page["url"]), "(%s)" % examples_credit(page, examples)]
+    for number, block in enumerate(blocks, 1):
+        what = "complete script, lslint: %s" % block.get("lslint", "not checked") if block["complete"] else "fragment"
+        lines.append("--- example %d of %d: %s" % (number, len(blocks), what))
+        lines.append(block["code"].rstrip("\n"))
+    return "\n".join(lines)
 
 
 def doc_lookup(doc, query):
@@ -375,19 +413,36 @@ def doc_card(hit):
     return "\n".join(lines)
 
 
-def show_doc(queries, as_json, log):
-    """--doc: exit 0 when every name was found, 1 when one matched nothing, 2 without lsl_doc.json."""
+def show_doc(queries, as_json, log, with_examples=False):
+    """--doc: exit 0 when every name was found, 1 when one matched nothing, 2 without lsl_doc.json.
+
+    with_examples (--examples) adds the official examples of each name that has some."""
     path = doc_file()
     if not path:
         log("lsl_doc.json not found (run update_builtins.py, or install the package)")
         return 2
     with open(path, "r", encoding="utf-8") as handle:
         doc = json.load(handle)
+    examples = load_examples(log) if with_examples else None
+    if examples is None and not with_examples:
+        path = examples_file()
+        if path:
+            with open(path, "r", encoding="utf-8") as handle:
+                examples = json.load(handle)            # only to say how many examples a name has
+    pages = examples["examples"] if examples else {}
     results = [{"query": query, "matches": [dict(hit, signature=doc_signature(hit), url=wiki_url(hit))
                                             for hit in doc_lookup(doc, query)]} for query in queries]
+    if with_examples:
+        for item in results:
+            for hit in item["matches"]:
+                if hit["name"] in pages:
+                    hit["examples"] = pages[hit["name"]]
     missing = sum(1 for item in results if not item["matches"])
     if as_json:
-        print(json.dumps({"source": doc.get("source", ""), "results": results}, indent=2, ensure_ascii=False))
+        report = {"source": doc.get("source", ""), "results": results}
+        if with_examples and examples:
+            report["examples_source"] = {key: examples.get(key) for key in ("source", "commit", "copyright", "attribution")}
+        print(json.dumps(report, indent=2, ensure_ascii=False))
         return 1 if missing else 0
     for item in results:
         hits = item["matches"]
@@ -395,7 +450,15 @@ def show_doc(queries, as_json, log):
             print("%s: no function, event or constant with that name or prefix" % item["query"])
             continue
         if len(hits) == 1 or hits[0]["name"].lower() == item["query"].lower():
-            print(_UNPRINTABLE.sub("?", doc_card(hits[0])))
+            hit = hits[0]
+            print(_UNPRINTABLE.sub("?", doc_card(hit)))
+            page = pages.get(hit["name"])
+            if page and with_examples:
+                print(_UNPRINTABLE.sub("?", examples_text(hit["name"], page, examples)))
+            elif page:
+                count = len(page["blocks"])
+                print("    %d official example%s: lslcheck --doc %s --examples"
+                      % (count, "" if count == 1 else "s", hit["name"]))
             hits = hits[1:]
         if hits:
             print("%s: %d more name%s" % (item["query"], len(hits), "" if len(hits) == 1 else "s"))
@@ -415,6 +478,8 @@ def main(argv=None):
     ap.add_argument("paths", nargs="*", help="LSL files or directories")
     ap.add_argument("--doc", nargs="+", metavar="NAME",
                     help="print the reference of LSL functions, events or constants (exact name or prefix) and exit")
+    ap.add_argument("--examples", action="store_true",
+                    help="with --doc: also print the official examples of the Second Life wiki for each name")
     ap.add_argument("--lslint", help="path to the lslint binary")
     ap.add_argument("-b", "--builtins", help="alternate builtins.txt")
     ap.add_argument("--lso", action="store_true", help="use LSO rules instead of Mono")
@@ -440,7 +505,9 @@ def main(argv=None):
     if args.doc:
         if args.paths or any(name.lower().endswith(".lsl") or os.path.exists(name) for name in args.doc):
             ap.error("--doc takes names only: run the check and --doc separately")
-        return show_doc(args.doc, args.json, log)
+        return show_doc(args.doc, args.json, log, args.examples)
+    if args.examples:
+        ap.error("--examples goes with --doc NAME")
     if not args.paths:
         ap.error("give LSL files or directories to check, or --doc NAME")
 

@@ -10,6 +10,11 @@ Only complete scripts (with a `default` state) are here; fragments (a lone
 function or statement) are left out. `SOURCE.txt` names the commit and the
 counts.
 
+The same import writes `lsltest/data/lsl_examples.json`: every LSL block of
+every reference page, fragments included, with its page and, for a complete
+script, what lslint says about it. `lslcheck --doc NAME --examples` prints
+them.
+
 ## License
 
 These files are **not** under the Unlicense of the rest of the repository.
