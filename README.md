@@ -126,7 +126,10 @@ exit codes. Both get builtins that match the live grid.
   Tools and winflexbison, no IDE.
 - **GitHub Actions**: build and test on Linux, macOS and Windows for every
   push; daily builtins refresh that opens a pull request when Linden Lab
-  changed something and closes the older ones it supersedes; release
+  changed something and closes the older ones it supersedes; a weekly
+  refresh of the wiki examples and AVsitter that does the same when an
+  example changed (not when only the upstream commit did), and says in the
+  pull request how lslint and lsltest took the new code; release
   binaries for the four platforms on a tag. The upstream CircleCI
   configuration is removed.
 - **Knowledge for assistants**: `skills/lsl-dev/` is a ready-to-install
