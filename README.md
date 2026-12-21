@@ -87,8 +87,10 @@ exit codes. Both get builtins that match the live grid.
   `--doc` last: every argument after it is a name. `--examples` adds the
   official examples of the Second Life wiki for the name (738 code blocks on
   386 function pages, complete scripts and fragments, each complete script
-  with what lslint says about it), from `lsltest/data/lsl_examples.json`,
-  which `import_examples.py` writes with the corpus.
+  with what lslint says about it), and `--notes` the introduction, caveats
+  and notes of its official page (410 pages), where the traps are. Both come
+  from `lsltest/data/lsl_examples.json`, which `import_examples.py` writes
+  with the corpus; the card says what the page offers.
 - **Three bug fixes** in the analyzer: an uninitialized switch-depth counter
   made error 10033 (break outside switch) appear or vanish depending on the
   environment, a dangling symbol pointer in `-F` mode produced random "Not all
@@ -186,6 +188,7 @@ AI assistants:
 lslcheck [options] PATH...        files, or directories scanned for *.lsl
 lslcheck --doc NAME...            reference of functions, events, constants (exact name or prefix)
 lslcheck --doc NAME... --examples the same, with the official examples of the Second Life wiki
+lslcheck --doc NAME... --notes    the same, with the introduction, caveats and notes of the official page
   --strict          warnings fail too
   --json            JSON report on stdout instead of text
   -q, --quiet       only the summary line
@@ -224,7 +227,10 @@ triples. The hyphenated keys are Linden Lab's own field names. With
 `--examples`, a name that has examples also has `examples`: `{"url", "wiki",
 "license", "blocks": [{"code", "complete", "script", "lslint"}]}` (`script`
 and `lslint` for complete scripts only), and the report has
-`examples_source`: `{"source", "commit", "copyright", "attribution"}`.
+`examples_source`: `{"source", "commit", "copyright", "attribution"}`. With
+`--notes`, a name whose page has some also has `notes`: `{"url", "wiki",
+"license", "sections": [{"heading", "text"}]}`, the text being plain (links
+reduced to their text, an LSL block replaced by a pointer to `--examples`).
 
 ## Building
 

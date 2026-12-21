@@ -351,6 +351,30 @@ def examples_credit(page, examples):
                                                                   examples.get("copyright", "Linden Research, Inc.")))
 
 
+def notes_text(name, page, examples):
+    """The introduction, caveats and notes of one page, section by section, after the attribution."""
+    lines = ["Notes of %s: %s" % (name, page["url"]), "(%s)" % examples_credit(page, examples)]
+    for section in page.get("notes", []):
+        lines.append("--- %s" % section["heading"])
+        lines.append(section["text"])
+    return "\n".join(lines)
+
+
+def page_hint(name, page):
+    """What the official page offers beyond the card, and the command that shows it."""
+    offers, flags = [], []
+    count = len(page.get("blocks", []))
+    if count:
+        offers.append("%d example%s" % (count, "" if count == 1 else "s"))
+        flags.append("--examples")
+    if page.get("notes"):
+        offers.append("caveats and notes")
+        flags.append("--notes")
+    if not offers:
+        return ""
+    return "    official page: %s: lslcheck --doc %s %s" % (", ".join(offers), name, " ".join(flags))
+
+
 def examples_text(name, page, examples):
     """The examples of one page, numbered, with what each is, after the attribution."""
     blocks = page["blocks"]
@@ -413,18 +437,20 @@ def doc_card(hit):
     return "\n".join(lines)
 
 
-def show_doc(queries, as_json, log, with_examples=False):
+def show_doc(queries, as_json, log, with_examples=False, with_notes=False):
     """--doc: exit 0 when every name was found, 1 when one matched nothing, 2 without lsl_doc.json.
 
-    with_examples (--examples) adds the official examples of each name that has some."""
+    with_examples (--examples) adds the official examples of each name that has some, with_notes (--notes)
+    the introduction, caveats and notes of its official page."""
     path = doc_file()
     if not path:
         log("lsl_doc.json not found (run update_builtins.py, or install the package)")
         return 2
     with open(path, "r", encoding="utf-8") as handle:
         doc = json.load(handle)
-    examples = load_examples(log) if with_examples else None
-    if examples is None and not with_examples:
+    wanted = with_examples or with_notes
+    examples = load_examples(log) if wanted else None
+    if examples is None and not wanted:
         path = examples_file()
         if path:
             with open(path, "r", encoding="utf-8") as handle:
@@ -432,15 +458,18 @@ def show_doc(queries, as_json, log, with_examples=False):
     pages = examples["examples"] if examples else {}
     results = [{"query": query, "matches": [dict(hit, signature=doc_signature(hit), url=wiki_url(hit))
                                             for hit in doc_lookup(doc, query)]} for query in queries]
-    if with_examples:
-        for item in results:
-            for hit in item["matches"]:
-                if hit["name"] in pages:
-                    hit["examples"] = pages[hit["name"]]
+    for item in results:
+        for hit in item["matches"]:
+            page = pages.get(hit["name"])
+            if page and with_examples and page.get("blocks"):
+                hit["examples"] = dict((k, v) for k, v in page.items() if k != "notes")
+            if page and with_notes and page.get("notes"):
+                hit["notes"] = {"url": page["url"], "wiki": page.get("wiki", ""), "license": page.get("license", ""),
+                                "sections": page["notes"]}
     missing = sum(1 for item in results if not item["matches"])
     if as_json:
         report = {"source": doc.get("source", ""), "results": results}
-        if with_examples and examples:
+        if wanted and examples:
             report["examples_source"] = {key: examples.get(key) for key in ("source", "commit", "copyright", "attribution")}
         print(json.dumps(report, indent=2, ensure_ascii=False))
         return 1 if missing else 0
@@ -453,12 +482,12 @@ def show_doc(queries, as_json, log, with_examples=False):
             hit = hits[0]
             print(_UNPRINTABLE.sub("?", doc_card(hit)))
             page = pages.get(hit["name"])
-            if page and with_examples:
+            if page and with_notes and page.get("notes"):
+                print(_UNPRINTABLE.sub("?", notes_text(hit["name"], page, examples)))
+            if page and with_examples and page.get("blocks"):
                 print(_UNPRINTABLE.sub("?", examples_text(hit["name"], page, examples)))
-            elif page:
-                count = len(page["blocks"])
-                print("    %d official example%s: lslcheck --doc %s --examples"
-                      % (count, "" if count == 1 else "s", hit["name"]))
+            if page and not wanted and page_hint(hit["name"], page):
+                print(page_hint(hit["name"], page))
             hits = hits[1:]
         if hits:
             print("%s: %d more name%s" % (item["query"], len(hits), "" if len(hits) == 1 else "s"))
@@ -480,6 +509,8 @@ def main(argv=None):
                     help="print the reference of LSL functions, events or constants (exact name or prefix) and exit")
     ap.add_argument("--examples", action="store_true",
                     help="with --doc: also print the official examples of the Second Life wiki for each name")
+    ap.add_argument("--notes", action="store_true",
+                    help="with --doc: also print the introduction, caveats and notes of the official page")
     ap.add_argument("--lslint", help="path to the lslint binary")
     ap.add_argument("-b", "--builtins", help="alternate builtins.txt")
     ap.add_argument("--lso", action="store_true", help="use LSO rules instead of Mono")
@@ -505,9 +536,9 @@ def main(argv=None):
     if args.doc:
         if args.paths or any(name.lower().endswith(".lsl") or os.path.exists(name) for name in args.doc):
             ap.error("--doc takes names only: run the check and --doc separately")
-        return show_doc(args.doc, args.json, log, args.examples)
-    if args.examples:
-        ap.error("--examples goes with --doc NAME")
+        return show_doc(args.doc, args.json, log, args.examples, args.notes)
+    if args.examples or args.notes:
+        ap.error("--examples and --notes go with --doc NAME")
     if not args.paths:
         ap.error("give LSL files or directories to check, or --doc NAME")
 

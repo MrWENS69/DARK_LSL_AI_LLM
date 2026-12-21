@@ -12,8 +12,9 @@ counts.
 
 The same import writes `lsltest/data/lsl_examples.json`: every LSL block of
 every reference page, fragments included, with its page and, for a complete
-script, what lslint says about it. `lslcheck --doc NAME --examples` prints
-them.
+script, what lslint says about it, and the introduction, caveats and notes
+of each page as plain text. `lslcheck --doc NAME --examples` and `--notes`
+print them.
 
 ## License
 

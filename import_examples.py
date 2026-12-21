@@ -208,6 +208,79 @@ def wiki_files(read, names, sha, date):
     return files, source, {}, "%d scripts, %d fragments left out" % (len(entries), fragments)
 
 
+_HEADING = re.compile(r"^(#{2,6})[ \t]+(.+?)[ \t]*#*[ \t]*$")
+_NOT_NOTES = re.compile(r"^(examples?|see also|useful snippets|helper functions)\b", re.I)
+_JSX_LINE = re.compile(r"^\s*(<[A-Za-z/][^>]*>\s*)+$")
+_POINTER = re.compile(r"^    \[example \d+: lslcheck --doc \S+ --examples\]$")
+_PLACEHOLDER = re.compile(r"^(add additional notes, caveats, or tips here|add example usage here)\.?$", re.I)
+
+
+def _plain(line):
+    """A Markdown line as terminal text: links and images reduced to their text, no bold markers."""
+    line = re.sub(r"!\[([^\]]*)\]\([^)]*\)", r"\1", line)
+    line = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", line)
+    return line.replace("**", "").rstrip()
+
+
+def page_notes(text, name):
+    """The prose of a reference page as plain text sections: the introduction ("Details") and every
+    section but the examples and the links. An LSL code block becomes a pointer to `--examples`, numbered
+    like the blocks of code_blocks(); other code is kept, indented."""
+    marker = "{/* DO NOT EDIT ABOVE THIS LINE */}"
+    before, found, body = text.partition(marker)
+    if not found:                                 # no generated part: the prose starts after the front matter
+        m = re.match(r"---\n.*?\n---\n", text, re.S)
+        before, body = (text[:m.end()], text[m.end():]) if m else ("", text)
+    lines = body.split("\n")
+    offset = len(code_blocks(before, "lsl"))
+    sections = []
+    current = {"heading": "Details", "lines": []}
+    skip = False
+    number = offset
+    fence = None                                  # (character, length, language, indentation) inside a block
+
+    def push():
+        text_ = "\n".join(current["lines"]).strip("\n")
+        text_ = re.sub(r"\n{3,}", "\n\n", text_)
+        prose = [l for l in text_.split("\n") if l.strip() and not _POINTER.match(l)]
+        if prose and not skip and not _PLACEHOLDER.match(text_.strip()):    # not the empty template of a page
+            sections.append({"heading": current["heading"], "text": text_})
+
+    for line in lines:
+        if fence:
+            close = line.strip()
+            if close and close[0] == fence[0] and len(close) >= fence[1] and close == close[0] * len(close):
+                fence = None
+            elif fence[2] != "lsl" and not skip:
+                current["lines"].append("    " + line[min(fence[3], len(line) - len(line.lstrip(" "))):])
+            continue
+        m = _FENCE.match(line)
+        if m:
+            lang = m.group(3).lower()
+            fence = (m.group(2)[0], len(m.group(2)), lang, len(m.group(1).expandtabs()))
+            if lang == "lsl":
+                number += 1
+                if not skip:
+                    current["lines"].append("    [example %d: lslcheck --doc %s --examples]" % (number, name))
+            continue
+        h = _HEADING.match(line)
+        if h and len(h.group(1)) == 2:
+            push()
+            current = {"heading": _plain(h.group(2)), "lines": []}
+            skip = bool(_NOT_NOTES.match(current["heading"]))
+            continue
+        if skip:
+            continue
+        if h:
+            current["lines"].append(_plain(h.group(2)) + ":")
+        elif line.startswith("import ") or _JSX_LINE.match(line) or line.strip().startswith("{/*"):
+            continue
+        else:
+            current["lines"].append(_plain(line))
+    push()
+    return sections
+
+
 def lint_status(dest, script):
     """What lslint says about an imported script: "clean", or the counts of its .expected report."""
     expected = dest / (script + ".expected")
@@ -235,10 +308,11 @@ def examples_index(read, names, sha, date, dest):
         for path in sorted(n for n in names if n.startswith(folder) and n.endswith(".mdx") and "/" not in n[len(folder):]):
             text = read(path).decode("utf-8").replace("\r\n", "\n")
             blocks = code_blocks(text)
-            if not blocks:
-                continue
             slug = path[len(folder):-4]
             title = page_title(text, slug)
+            notes = page_notes(text, title)
+            if not blocks and not notes:
+                continue
             wiki = "<WikiAttribution" in text
             entries = []
             for number, code in enumerate(blocks, 1):
@@ -248,7 +322,7 @@ def examples_index(read, names, sha, date, dest):
                     entry["lslint"] = lint_status(dest, entry["script"])
                 entries.append(entry)
             pages[title] = {"url": "%s%s/%s/" % (SITE, kind, slug), "wiki": WIKI + wiki_page(title) if wiki else "",
-                            "license": "CC BY-SA 3.0" if wiki else "CC0 1.0", "blocks": entries}
+                            "license": "CC BY-SA 3.0" if wiki else "CC0 1.0", "blocks": entries, "notes": notes}
     return {
         "source": REPO, "commit": sha, "date": date, "copyright": "2007-%s Linden Research, Inc." % date[:4],
         "attribution": ("Content adapted from the Second Life Wiki, copyright 2007-%s Linden Research, Inc., licensed "
