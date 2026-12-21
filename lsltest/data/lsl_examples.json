@@ -743,7 +743,7 @@
     {
      "code": "integer gEnabled;\n\naskForPermissions()\n{\n    llRequestPermissions(llGetOwner(), PERMISSION_CONTROL_CAMERA);\n}\n\ndefault\n{\n    on_rez(integer sp)\n    {\n        llResetScript();\n    }\n\n    state_entry()\n    {\n        askForPermissions();\n    }\n\n    touch_start(integer total_number)\n    {\n        if (llDetectedKey(0) != llGetOwner())\n        {\n            return;\n        }\n        else if (!llGetPermissions() & PERMISSION_CONTROL_CAMERA)\n        {\n            llOwnerSay(\"I need permissions to control your camera.\");\n            askForPermissions();\n            return;\n        }\n\n        gEnabled = !gEnabled;\n        if (gEnabled)\n        {\n            llOwnerSay(\"Enabled.\");\n            llSetCameraParams([\n                CAMERA_ACTIVE, 1,\n                CAMERA_DISTANCE, 50.0\n            ]);\n        }\n        else\n        {\n            llOwnerSay(\"Disabled.\");\n            llClearCameraParams();\n        }\n    }\n}\n",
      "complete": true,
-     "lslint": "clean",
+     "lslint": "1 warning",
      "script": "llclearcameraparams_1"
     }
    ],

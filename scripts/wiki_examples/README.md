@@ -49,6 +49,7 @@ the published code, not false alarms of lslint (secondlife/create
 | `llupdatekeyvalue_2` | E10011 wrong argument type | a `key` passed where `llListFindList` wants a `list` |
 | `llsetkeyframedmotion_6` | E20002 assignment as condition | `if (gON = !gON)`: deliberate here, the warning is still fair |
 | `llopenremotedatachannel_1` | E20007 empty if | an `if` with an empty body |
+| `llclearcameraparams_1` | E20028 `!` precedence | `!llGetPermissions() & PERMISSION_CONTROL_CAMERA` is always 0: the permission test never holds |
 | `llgetowner_3` | E20026 listen without its event | a listen opened in `default`, which has no `listen` event: the messages are never received |
 | `llfrand_8` | E20027 timer without its event | `llSetTimerEvent` with no `timer` event in any state |
 | `llapplyimpulse_1`, `llejectfromland_1`, `lltriggersoundlimited_2` | E20001 shadowing | a local declared with the name of a global |

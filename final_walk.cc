@@ -450,11 +450,42 @@ static const char *find_effect_or_failure(LLASTNode *node) {
    return NULL;
 }
 
+// `!x OP K': `!' binds tighter than &, |, == and != (LSL_Operators), so `!x' is 0 or 1. With a constant K
+// other than 0 and 1 the result no longer depends on x: & K with K even is always 0, | K always non-zero,
+// == K always FALSE, != K always TRUE. `(!x) OP K' is left alone: the parentheses say it is meant.
+static void check_logical_not(LLASTNode *not_side, LLASTNode *other, int operation) {
+   LLScriptConstant *c;
+   int k;
+   const char *op;
+   const char *always;
+   if (not_side == NULL || other == NULL || not_side->get_node_type() != NODE_EXPRESSION) return;
+   if (not_side->get_node_sub_type() != NODE_NO_SUB_TYPE
+       || ((LLScriptExpression *)not_side)->get_operation() != '!') return;
+   c = other->get_constant_value();
+   if (c == NULL || c->get_node_sub_type() != NODE_INTEGER_CONSTANT) return;
+   k = ((LLScriptIntegerConstant *)c)->get_value();
+   if (k == 0 || k == 1) return;
+   switch (operation) {
+      case '&':
+         if (k & 1) return;                    // (!x) & K is then !x itself
+         op = "&"; always = "0"; break;
+      case '|': op = "|"; always = "non-zero (TRUE)"; break;
+      case EQ:  op = "=="; always = "FALSE"; break;
+      case NEQ: op = "!="; always = "TRUE"; break;
+      default: return;
+   }
+   ERROR( IN(not_side), W_LOGICAL_NOT_PRECEDENCE, op, always, op );
+}
+
 void LLScriptExpression::final_pre_checks() {
    const char *found;
    LLASTNode *lhs;
    LLASTNode *rhs;
    const char *op;
+   if (operation == '&' || operation == '|' || operation == EQ || operation == NEQ) {
+      check_logical_not(get_child(0), get_child(1), operation);
+      check_logical_not(get_child(1), get_child(0), operation);
+   }
    if (!warn_side_effects) return;
    if (operation != BOOLEAN_AND && operation != BOOLEAN_OR) return;
    op = operation == BOOLEAN_AND ? "&&" : "||";

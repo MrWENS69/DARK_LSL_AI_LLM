@@ -1,0 +1,2 @@
+ WARN:: ( 34, 18): [E20028] `!' binds tighter than `&': `!x' is 0 or 1, so the result is always 0; write !(x & ...) if the test was meant as a whole.
+TOTAL:: Errors: 0  Warnings: 1

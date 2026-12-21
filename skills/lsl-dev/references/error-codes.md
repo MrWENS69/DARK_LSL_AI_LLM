@@ -77,3 +77,4 @@ author meant.
 | E20025 | `W_SIBLING_WRITE_ORDER` | `X` is written in one of the X and used in another: LSL does not document their evaluation order. Move the write out of the expression. |
 | E20026 | `W_MISSING_EVENT_IN_STATE` | State `X` calls `X` (directly or through a function) but has no X event, and X are released on a state change: add the event to this state. |
 | E20027 | `W_MISSING_EVENT` | `X` is called but no state has a X event, so X: add the event or remove the call. |
+| E20028 | `W_LOGICAL_NOT_PRECEDENCE` | `!' binds tighter than `X`: `!x' is 0 or 1, so the result is always X; write !(x X ...) if the test was meant as a whole. |

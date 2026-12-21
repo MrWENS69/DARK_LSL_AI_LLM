@@ -122,6 +122,7 @@ enum ErrorCode {
     W_SIBLING_WRITE_ORDER,             // 20025
     W_MISSING_EVENT_IN_STATE,          // 20026
     W_MISSING_EVENT,                   // 20027
+    W_LOGICAL_NOT_PRECEDENCE,          // 20028
     W_LAST
 
 };

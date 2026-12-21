@@ -359,5 +359,7 @@ const char *Logger::warning_messages[] = {
    "State `%s' calls `%s' (directly or through a function) but has no %s event, and %s"
       " are released on a state change: add the event to this state.",   // 20026
    "`%s' is called but no state has a %s event, so %s: add the event or remove the call.", // 20027
+   "`!' binds tighter than `%s': `!x' is 0 or 1, so the result is always %s; write !(x %s ...)"
+      " if the test was meant as a whole.",                           // 20028
 
 };
