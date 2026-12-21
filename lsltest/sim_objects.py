@@ -53,6 +53,20 @@ class ObjectsMixin(object):
 
     ll_SetLocalRot = ll_SetRot
 
+    def ll_GetScale(self, script):
+        return script.obj.scale
+
+    def ll_SetScale(self, script, scale):
+        """Each component is brought into 0.01..64.0 (official llSetScale page). No changed(CHANGED_SCALE) is
+        posted, and the linkability rules of a linkset are not checked."""
+        script.obj.scale = Vector(*[min(64.0, max(0.01, c)) for c in scale])
+
+    def ll_GetNumberOfSides(self, script):
+        return script.obj.faces
+
+    def ll_GetEnergy(self, script):
+        return script.obj.energy
+
     def ll_GetRegionName(self, script):
         return self.region_name
 

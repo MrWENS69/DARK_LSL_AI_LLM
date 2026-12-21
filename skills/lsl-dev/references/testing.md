@@ -72,7 +72,9 @@ content_type)`: 404 for an unknown URL, 500 when the script did not answer),
 owner, group)` for more objects (`obj=` on `load` and on the drivers picks
 one). `sim.owner` is the Avatar that owns every object by default, the
 default object is `sim.objects[0]` (`.name`, `.desc`, `.group`, `.pos`,
-`.text`), `sim.constants["CHANGED_INVENTORY"]` gives any LSL constant.
+`.text`, and for the prim the scripts are in `.scale`, `.faces`, `.energy`:
+a 0.5 m box with 6 faces and full energy unless the test says otherwise),
+`sim.constants["CHANGED_INVENTORY"]` gives any LSL constant.
 Attributes named `avatar`, `owner`, `speaker` and `target` on records hold
 keys; `sim.owner` and the return of `sim.avatar()` are Avatar objects (use
 `.key`).

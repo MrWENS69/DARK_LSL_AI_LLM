@@ -199,6 +199,45 @@ class SemanticsTest(unittest.TestCase):
         self.assertEqual(sim.chat[-1].text, "110")
 
 
+class PrimPropertiesTest(LslTestCase):
+    """Size, faces and energy of the prim the script is in."""
+
+    def test_defaults_of_a_new_box(self):
+        self.load("default { state_entry() { llOwnerSay((string)llGetScale()); "
+                  "llOwnerSay((string)llGetNumberOfSides()); llOwnerSay((string)llGetEnergy()); } }")
+        self.sim.start()
+        self.assertEqual(owner_heard(self.sim), ["<0.50000, 0.50000, 0.50000>", "6", "1.000000"])
+
+    def test_a_test_sets_them(self):
+        script = self.load("default { touch_start(integer n) { llOwnerSay((string)(10 % llGetNumberOfSides())); "
+                           "vector s = llGetScale(); llOwnerSay((string)(s.z * llGetEnergy())); } }")
+        script.obj.faces = 3
+        script.obj.scale = Vector(1.0, 2.0, 4.0)
+        script.obj.energy = 0.5
+        self.sim.start()
+        self.sim.touch()
+        self.assertEqual(owner_heard(self.sim), ["1", "2.000000"])
+
+    def test_set_scale_is_clamped_and_read_back(self):
+        self.load("""default { state_entry() {
+            llSetScale(<2.0, 0.001, 100.0>);
+            llOwnerSay((string)llGetScale());
+        } }""")
+        self.sim.start()
+        self.assertEqual(owner_heard(self.sim), ["<2.00000, 0.01000, 64.00000>"])
+
+    def test_scripts_that_divide_by_them_run(self):
+        self.load("""default { touch_start(integer n) {
+            vector scale = llGetScale();
+            llOwnerSay((string)(1.0 - (0.4 / scale.x)));
+            llOwnerSay((string)((0 + 1) % llGetNumberOfSides()));
+        } }""")
+        self.sim.start()
+        self.sim.touch()
+        self.assertEqual(self.sim.errors, [])
+        self.assertEqual(owner_heard(self.sim), ["0.200000", "1"])
+
+
 class SimulatorTest(LslTestCase):
     def test_state_change_runs_exit_and_entry_and_releases_listens(self):
         self.load("""
@@ -812,11 +851,6 @@ WIKI_KNOWN_FAILURES = {
     "llgetvel_2": ("the script is looping", "deliberate endless jump loop"),
     "llgetsubstring_2": ("statements in one handler", "busy-waits for llGetWallclock to change: lsltest's clock "
                                                       "only moves between events"),
-    "llgetenergy_1": ("the script is looping", "llGetEnergy is not modelled and returns 0.0 (#50)"),
-    "llgetenergy_2": ("the script is looping", "llGetEnergy is not modelled and returns 0.0 (#50)"),
-    "llsetcolor_2": ("modulo by zero", "llGetNumberOfSides is not modelled and returns 0 (#50)"),
-    "llsetprimitiveparams_5": ("division by zero", "llGetScale is not modelled and returns ZERO_VECTOR (#50)"),
-    "llsetlinkprimitiveparamsfast_6": ("division by zero", "llGetScale is not modelled and returns ZERO_VECTOR (#50)"),
 }
 
 

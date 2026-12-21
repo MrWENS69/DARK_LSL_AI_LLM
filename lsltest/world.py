@@ -30,6 +30,10 @@ class SimObject(object):
         self.group = group
         self.pos = Vector(128.0, 128.0, 25.0)
         self.rot = ZERO_ROTATION
+        # The prim the scripts are in (lsltest has one set of prim properties per object):
+        self.scale = Vector(0.5, 0.5, 0.5)    # unverified: the size of a new box made with the build tool
+        self.faces = 6                        # a box: top, bottom and four sides (wiki, Face)
+        self.energy = 1.0                     # full; energy goes from 0.0 to 1.0 (wiki, Energy)
         self.prims = 1
         self.scripts = []
         self.inventory = {}                   # name -> (type, content)
