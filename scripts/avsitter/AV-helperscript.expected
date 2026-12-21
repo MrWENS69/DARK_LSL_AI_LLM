@@ -1,0 +1,3 @@
+ WARN:: ( 17,  8): [E20009] variable `registration_product' declared but never used.
+ WARN:: ( 30,  5): [E20009] variable `key_request' declared but never used.
+TOTAL:: Errors: 0  Warnings: 2

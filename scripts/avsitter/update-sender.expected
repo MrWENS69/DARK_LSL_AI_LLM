@@ -1,0 +1,4 @@
+ WARN:: ( 28,  9): [E20009] variable `menu_handle' declared but never used.
+ WARN:: ( 89, 21): [E20001] Declaration of `i' in this scope shadows previous declaration at (31, 9)
+ WARN:: (136, 13): [E20011] Condition is always true.
+TOTAL:: Errors: 0  Warnings: 3

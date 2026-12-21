@@ -1,0 +1,5 @@
+ WARN:: ( 45,  8): [E20009] variable `submenu_info' declared but never used.
+ WARN:: ( 55,  1): [E20009] function `Out' declared but never used.
+ WARN:: (134, 16): [E20001] Declaration of `submenu_info' in this scope shadows previous declaration at (45, 8)
+ WARN:: (445, 21): [E20009] variable `lastController' declared but never used.
+TOTAL:: Errors: 0  Warnings: 4

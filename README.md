@@ -112,7 +112,10 @@ exit codes. Both get builtins that match the live grid.
   fault with 474 of them, in Mono and LSO with `-s`; the 16 others are real
   mistakes in the published code (a missing `;`, `touch_start()` without its
   parameter, an undeclared placeholder...), recorded in `.expected` files and
-  listed in the folder's README.
+  listed in the folder's README. `scripts/avsitter/` adds a large open-source
+  product, [AVsitter](https://github.com/AVsitter/AVsitter) (38 scripts,
+  about 14,000 lines, Mozilla Public License 2.0), copied byte for byte:
+  no error, its warnings recorded in `.expected` files.
 - **`build_win64.cmd`**: builds on Windows with the free Visual Studio Build
   Tools and winflexbison, no IDE.
 - **GitHub Actions**: build and test on Linux, macOS and Windows for every
@@ -315,6 +318,8 @@ Flags accept a trailing `-` to disable them (`-m-`).
   documentation site (create.secondlife.com), which publishes the pages of
   the Second Life wiki's LSL reference with their examples. The source of
   `scripts/wiki_examples/`, pinned to an exact commit in its `SOURCE.txt`.
+- [AVsitter](https://github.com/AVsitter/AVsitter): open-source furniture
+  and animation scripts (MPL 2.0), the source of `scripts/avsitter/`.
 - [Second Life wiki, LSL Portal](https://wiki.secondlife.com/wiki/LSL_Portal):
   the source of every fact in `skills/lsl-dev/references/lsl-for-ai.md`. Each
   entry names the page it was read from.
@@ -353,6 +358,8 @@ are from various sources and the property of their respective owners. The
 scripts of `scripts/wiki_examples/` are content adapted from the Second Life
 Wiki, copyright Linden Research, Inc., licensed under CC BY-SA 3.0 (or CC0
 1.0 where their header says so); see the README of that folder. The
+scripts of `scripts/avsitter/` are subject to the Mozilla Public License
+2.0, copyright the AVsitter Contributors (`LICENSE` in that folder). The
 `.l` and `.y` files are based on samples provided by Linden Lab. `builtins.txt`
 is derived from Linden Lab's lsl-definitions (MIT license).
 

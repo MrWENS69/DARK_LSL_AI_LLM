@@ -1,0 +1,4 @@
+ WARN:: ( 26,  9): [E20009] variable `owner_only' declared but never used.
+ WARN:: (151,  9): [E20024] Call to a user function (it may act or fail) in the left operand of `&&' always runs: LSL does not short-circuit && and ||, and the right operand is evaluated first. Use a nested if.
+ WARN:: (151, 48): [E20024] Call to a user function (it may act or fail) in the right operand of `&&' always runs: LSL does not short-circuit && and ||, and the right operand is evaluated first. Use a nested if.
+TOTAL:: Errors: 0  Warnings: 3

@@ -1,0 +1,5 @@
+ WARN:: ( 32,  9): [E20009] function `get_number_of_scripts' declared but never used.
+ WARN:: ( 52, 32): [E20001] Declaration of `SCRIPT_CHANNEL' in this scope shadows previous declaration at (24, 9)
+ WARN:: (173, 25): [E20009] variable `i' declared but never used.
+ WARN:: (241, 26): [E20009] variable `sequence' declared but never used.
+TOTAL:: Errors: 0  Warnings: 4

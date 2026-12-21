@@ -1,0 +1,2 @@
+ WARN:: ( 22,  6): [E20009] variable `A' declared but never used.
+TOTAL:: Errors: 0  Warnings: 1

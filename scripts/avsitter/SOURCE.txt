@@ -1,0 +1,44 @@
+Source: https://github.com/AVsitter/AVsitter
+Commit: 4cf0c3c5de9636ff98a58f1e1cce4c7f072774ac
+Date: 2026-09-16
+License: Mozilla Public License 2.0 (LICENSE in this folder, notice at the top of each script)
+Scripts: 38, byte for byte as in the commit, 30 with diagnostics in a .expected file
+Files (name, SHA-256 with CRLF read as LF, path in the repository):
+AVsitter1-AVadjuster.lsl  c76d8a3aba62b6ae08e7e150d6725a504280ec855cd18c286d7da26cd1a1caa0  AVsitter1/AVadjuster.lsl
+AVsitter1-AVplus.lsl  9f2305adb02ea9cb48383bcb93e401e0556e2a4385f320e8440622d2bdf5da4e  AVsitter1/AVplus.lsl
+AVsitter1-AVprop.lsl  18b05b77be33400209ad1bbc6dd39cd62fd1aa3935808c8d809307d1a07ac99f  AVsitter1/AVprop.lsl
+AVsitter1-AVselect.lsl  221e44b8e3c7a11883b0ae3e20742ee6c69ff29ae6fcc08216c5d087fdeac849  AVsitter1/AVselect.lsl
+AVsitter1-AVsit.lsl  c595a8e751ba76704c0e6f32a8d24cd4055eef957f26b8d71e8fea441ac5e749  AVsitter1/AVsit.lsl
+AVsitter1-Helper.lsl  8395057a312bd16eb4a9680434a7de52b4567a609c11fd387b7047870890cae4  AVsitter1/Helper.lsl
+AVsitter1-Root-Security.lsl  6fad38fee441306b5651cd2401440d8509b67b8b1f003ffbea2070db558c4755  AVsitter1/Root-Security.lsl
+AVsitter1-Root.lsl  f6cdb7e298c4efd7fc234ca1c49b571ee6c248163a5a0a24489e9a621c78ae28  AVsitter1/Root.lsl
+AVsitter1-Sittarget-Add.lsl  1feef174a598b1a50b5231ad4146f590b7eecd05d0acf782691fe742599b7272  AVsitter1/Sittarget-Add.lsl
+AV-camera.lsl  28acf1b1cf34d2cfd3da8e47c303826a6abe22b64f4d41684a70cadc2d495b4f  AVsitter2/Plugins/AVcamera/[AV]camera.lsl
+AV-LockGuard-object.lsl  b4846bb36ddc82f00a95fc29b308fa839a6d54ebf47a7f9896595dbe6f103c76  AVsitter2/Plugins/AVcontrol/LockGuard/[AV]LockGuard-object.lsl
+AV-LockGuard.lsl  bf6301160b4b4030f840a1e0914cd8c26138329a61c6276481221d4672cade34  AVsitter2/Plugins/AVcontrol/LockGuard/[AV]LockGuard.lsl
+AV-LockMeister.lsl  f68b1d79c85701fa6527791695dae918b8f624dcd62a4dd7f92d53386cd8c63f  AVsitter2/Plugins/AVcontrol/LockMeister/[AV]LockMeister.lsl
+AV-Xcite.lsl  c9ec3ea6e16c703d9a94bf4b9827333815c1a6aa5e70bef3fb217c327df07f81  AVsitter2/Plugins/AVcontrol/Xcite!-Sensations/[AV]Xcite!.lsl
+AV-root-RLV-extra.lsl  3784f47d00e2503b2d3d501ef10794db13f5cd66625f53be2d8522e865c02961  AVsitter2/Plugins/AVcontrol/[AV]root-RLV-extra.lsl
+AV-root-RLV.lsl  d207dfd54f126382c479ac7c27f7fef82e6f3efe6baee1022ebbca5b67ddac9e  AVsitter2/Plugins/AVcontrol/[AV]root-RLV.lsl
+AV-root-control.lsl  f1114a1abb1aef24d0995670f165f32b6a256687886331f013c932532ff87ae3  AVsitter2/Plugins/AVcontrol/[AV]root-control.lsl
+AV-faces.lsl  45bb803c627e15664b4cbd15b76c465637f44bc4e9b9a05aa91b161667557a0e  AVsitter2/Plugins/AVfaces/[AV]faces.lsl
+AV-favs.lsl  80444f553502644e76b4e72ca186fcb25d8f022ecc543510e3c712468ade1004  AVsitter2/Plugins/AVfavs/[AV]favs.lsl
+AV-menu.lsl  d77f44c8257e1ef5e8175c7058465dbd887557624d5a41e793cfb97d4b5ff533  AVsitter2/Plugins/AVprop/[AV]menu.lsl
+AV-object.lsl  2d24cd27eac43c5e4b15275f5cba11052716cf9660117ab1709b09a743429a5e  AVsitter2/Plugins/AVprop/[AV]object.lsl
+AV-prop.lsl  8ceaf43137fe3ef7ccfb68e93bbfe37baa24584b614d6a07dd2a406532ff947d  AVsitter2/Plugins/AVprop/[AV]prop.lsl
+AV-sequence.lsl  4ffbd99b3560f9398f05088c8078847718bb4bfb78844e0781c0efd54a73d7e5  AVsitter2/Plugins/AVsequence/[AV]sequence.lsl
+AVpos-generator.lsl  dea7f13667643fc991cb52acc208c973451e1a84c29e891a62ffac75c722535f  AVsitter2/Utilities/AVpos-generator.lsl
+AVpos-shifter.lsl  a7a498ef856ebbe0e675018e38d907f32c19fd754f63a442a973ff498cdeb8e0  AVsitter2/Utilities/AVpos-shifter.lsl
+Anim-perm-checker.lsl  d26947081c0f4c679079550d0b5375766035c19170c31a416ca5b8af0336ca24  AVsitter2/Utilities/Anim-perm-checker.lsl
+MLP-converter.lsl  44a7720d9874100cf00fde611d88d22f1c06ab735fccb2aabc42fea80358bc48  AVsitter2/Utilities/MLP-converter.lsl
+Missing-anim-finder.lsl  82160d7de61e3de19a695e5d1395329062195316a4f7308c4ef668b3f6128de2  AVsitter2/Utilities/Missing-anim-finder.lsl
+Noob-detector.lsl  c972927048f95bcc81c926fa902e8b2cc8162733e219c8bde4ae665ada3d35b6  AVsitter2/Utilities/Noob-detector.lsl
+update-receiver.lsl  7bf33b1d7d6e485dd0d67d17e9909c75563f9991f076988ee3c843c4433690a2  AVsitter2/Utilities/Updater/update-receiver.lsl
+update-sender.lsl  ebb2fa5203acd341bc0dc40e9244531c1f0f69223eb5e13da7ca4f0422fdbeda  AVsitter2/Utilities/Updater/update-sender.lsl
+AV-adjuster.lsl  2b3360768260ae1559a1881dce32bbcc602edf3e8865c37d89ff5d5de3c27fa7  AVsitter2/[AV]adjuster.lsl
+AV-helperscript.lsl  b60d8ff18b7197a6b6a87493b100172404eaa0361a909f196cb451744ffb9fd1  AVsitter2/[AV]helperscript.lsl
+AV-root-security.lsl  d20adc0b32f19dbed8ae92553aba068dc2f829cd786b2dc6abfa028f034e7b71  AVsitter2/[AV]root-security.lsl
+AV-root.lsl  33a64888cb5994f0c2146d55a755c98a478cd492476ce19950aa73eb84d50ec7  AVsitter2/[AV]root.lsl
+AV-select.lsl  a6de5ebc35e1c2bb9b7975c04cd8c0c8f8d245c5f60e92a35d184cbc4deac85b  AVsitter2/[AV]select.lsl
+AV-sitA.lsl  fb3d072a66a59ee50125d9b4293d353cb925628ff393177fd946389d3b0bc55e  AVsitter2/[AV]sitA.lsl
+AV-sitB.lsl  68e25547aec7dfb1d676ec9e22aa52e03052deeea73215f57be6fe9b18f7ce04  AVsitter2/[AV]sitB.lsl

@@ -1,0 +1,6 @@
+ WARN:: ( 53,  9): [E20009] variable `awaiting_results' declared but never used.
+ WARN:: ( 76,  9): [E20009] variable `menuPage' declared but never used.
+ WARN:: (321, 13): [E20001] Declaration of `SLAVE' in this scope shadows previous declaration at (66, 5)
+ WARN:: (533, 17): [E20009] variable `captiveUUID' declared but never used.
+ WARN:: (1191, 33): [E20001] Declaration of `SLAVE' in this scope shadows previous declaration at (66, 5)
+TOTAL:: Errors: 0  Warnings: 5

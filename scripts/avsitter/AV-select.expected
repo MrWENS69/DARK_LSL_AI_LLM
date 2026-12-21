@@ -1,0 +1,5 @@
+ WARN:: ( 26,  8): [E20009] variable `adjust_script' declared but never used.
+ WARN:: ( 27,  8): [E20009] variable `helper_object' declared but never used.
+ WARN:: (135, 69): [E20024] Call to a user function (it may act or fail) in the right operand of `||' always runs: LSL does not short-circuit && and ||, and the right operand is evaluated first. Use a nested if.
+ WARN:: (193, 25): [E20009] variable `i' declared but never used.
+TOTAL:: Errors: 0  Warnings: 4

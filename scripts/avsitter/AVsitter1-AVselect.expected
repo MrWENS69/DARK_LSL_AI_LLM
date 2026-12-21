@@ -1,0 +1,6 @@
+ WARN:: ( 16,  9): [E20009] variable `has_security' declared but never used.
+ WARN:: ( 17,  9): [E20009] variable `has_texture' declared but never used.
+ WARN:: ( 18,  9): [E20009] variable `has_color' declared but never used.
+ WARN:: (121, 69): [E20024] Call to a user function (it may act or fail) in the right operand of `||' always runs: LSL does not short-circuit && and ||, and the right operand is evaluated first. Use a nested if.
+ WARN:: (184, 25): [E20009] variable `i' declared but never used.
+TOTAL:: Errors: 0  Warnings: 5

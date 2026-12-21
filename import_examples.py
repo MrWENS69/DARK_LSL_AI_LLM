@@ -1,35 +1,49 @@
 #!/usr/bin/env python3
-"""Import the LSL examples of the Second Life wiki into the test corpus (scripts/wiki_examples/).
+"""Import third-party LSL code into the test corpus: the Second Life wiki examples and AVsitter.
 
-Linden Lab publishes its LSL reference, the examples of the Second Life wiki
-included, in https://github.com/secondlife/create (the source of
-create.secondlife.com). This script takes every complete script (a code block
-with a `default` state) out of the reference pages of one commit and writes it,
-unchanged, below a header that names its page, its wiki page, the copyright
-notice and the license. Fragments (a lone function or statement) are left out:
-they would need a wrapper and would no longer be the published code.
+Two sources, each in its own folder of scripts/ with its own license:
 
-It also runs lslint on every script it writes. A script with diagnostics gets
-a <name>.expected file holding them, which test.sh compares with a new run; a
+wiki (scripts/wiki_examples/, the default)
+    Linden Lab publishes its LSL reference, the examples of the Second Life
+    wiki included, in https://github.com/secondlife/create (the source of
+    create.secondlife.com). Every complete script (a code block with a
+    `default` state) of the reference pages of one commit is written,
+    unchanged, below a header that names its page, its wiki page, the
+    copyright notice and the license. Fragments (a lone function or
+    statement) are left out: they would need a wrapper and would no longer
+    be the published code.
+
+avsitter (scripts/avsitter/)
+    https://github.com/AVsitter/AVsitter, a large open-source product under
+    the Mozilla Public License 2.0. Every .lsl file of one commit is copied
+    byte for byte (its MPL notice is already at the top), under a flat name
+    ([AV]sitA.lsl becomes AV-sitA.lsl, AVsitter 1 files get an AVsitter1-
+    prefix); SOURCE.txt lists each file's SHA-256 and path upstream, and the
+    MPL text is copied as LICENSE.
+
+lslint runs on every script written. A script with diagnostics gets a
+<name>.expected file holding them, which test.sh compares with a new run; a
 clean script is checked with -A like the rest of the corpus. Review the
 .expected files in the diff: they are what lslint says today, not a verdict.
 
 Usage:
-    python import_examples.py                 # the commit pinned in scripts/wiki_examples/SOURCE.txt
-    python import_examples.py --ref main      # move to another ref of secondlife/create
-    python import_examples.py --from-dir PATH # a local git checkout of secondlife/create (offline)
-    python import_examples.py --lslint PATH   # the lslint binary (default: the one built in this folder)
-    python import_examples.py --refresh-expected   # only rewrite the .expected files, after a change to lslint
+    python import_examples.py                     # wiki, the commit pinned in its SOURCE.txt
+    python import_examples.py --source avsitter   # AVsitter, the commit pinned in its SOURCE.txt
+    python import_examples.py --ref main          # move a source to another ref
+    python import_examples.py --from-dir PATH     # a local git checkout of the source (offline)
+    python import_examples.py --lslint PATH       # the lslint binary (default: the one built in this folder)
+    python import_examples.py --refresh-expected  # every source, or the one given: only rewrite the .expected files
 
-Every .lsl and .expected file of scripts/wiki_examples/ is rewritten or
-removed; README.md stays. Nothing is written when the source cannot be read,
-lslint is missing, or two scripts would get the same name.
+Every .lsl and .expected file of the source's folder is rewritten or removed;
+README.md stays. Nothing is written when the source cannot be read, lslint is
+missing, or two scripts would get the same name.
 
 Exit status: 0 written, anything else a failure before anything was written.
 Requires Python 3.8+, standard library only.
 """
 
 import argparse
+import hashlib
 import io
 import json
 import os
@@ -45,6 +59,8 @@ from update_builtins import fetch
 REPO = "secondlife/create"
 ROOT = pathlib.Path(__file__).resolve().parent
 DEST = ROOT / "scripts" / "wiki_examples"
+AVSITTER_REPO = "AVsitter/AVsitter"
+AVSITTER_DEST = ROOT / "scripts" / "avsitter"
 SOURCE_TXT = "SOURCE.txt"
 PAGES = "src/content/docs/script/lsl-reference"
 KINDS = ("functions", "events", "constants")
@@ -54,6 +70,7 @@ CC_BY_SA = "https://creativecommons.org/licenses/by-sa/3.0/"
 CC0 = "https://creativecommons.org/publicdomain/zero/1.0/"
 LSLINT_FLAGS = ["-m", "-s", "-#"]           # the flags test.sh uses for a script with a .expected file
 MAX_TARBALL = 50000000
+NOISY = "@NOISY@"                            # in a SOURCE.txt text: the number of scripts with diagnostics
 PREFIX = {"functions": "", "events": "event_", "constants": "const_"}
 
 _FENCE = re.compile(r"^([ \t]*)(`{3,}|~{3,})[ \t]*([A-Za-z0-9_+-]*)[^\n]*$")
@@ -169,38 +186,114 @@ def collect(read, names):
     return entries, fragments
 
 
-def read_checkout(folder):
-    """Pages, commit and commit date of a local git checkout."""
+def wiki_files(read, names, sha, date):
+    """The wiki scripts as (file name, bytes), the text of SOURCE.txt, the extra files and a summary."""
+    entries, fragments = collect(lambda path: read(path).decode("utf-8"), names)
+    if not entries:
+        raise ValueError("no complete script found under %s: has the layout of %s changed?" % (PAGES, REPO))
+    files = [(e["name"] + ".lsl", (header(e, sha, date[:4]) + e["code"]).encode("utf-8")) for e in entries]
+    licenses = sorted(set("CC BY-SA 3.0" if e["wiki"] else "CC0 1.0" for e in entries))
+    source = (
+        "Source: https://github.com/%s\n"
+        "Commit: %s\n"
+        "Date: %s\n"
+        "Pages: %s/{%s}/*.mdx\n"
+        "Scripts: %d complete scripts (%d fragments left out), @NOISY@ with diagnostics in a .expected file\n"
+        "Licenses: %s\n" % (REPO, sha, date, PAGES, ",".join(KINDS), len(entries), fragments, ", ".join(licenses)))
+    return files, source, {}, "%d scripts, %d fragments left out" % (len(entries), fragments)
+
+
+def avsitter_name(path):
+    """Flat, portable file name of an AVsitter script: AVsitter2/Plugins/AVprop/[AV]prop.lsl -> AV-prop.lsl."""
+    name = path.rsplit("/", 1)[-1].replace("[AV]", "AV-")
+    name = re.sub(r"[^A-Za-z0-9._-]", "", name)
+    if path.startswith("AVsitter1/"):
+        name = "AVsitter1-" + name
+    return name
+
+
+def lf_sha256(data):
+    """SHA-256 of the bytes with CRLF read as LF: a Windows checkout may convert the line ends."""
+    return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
+
+
+def avsitter_files(read, names, sha, date):
+    """The AVsitter scripts as (file name, bytes), byte for byte, and the body of SOURCE.txt with the manifest."""
+    files = []
+    manifest = []
+    for path in sorted(n for n in names if n.endswith(".lsl")):
+        data = read(path)
+        if b"mozilla.org/MPL/2.0" not in data[:2000]:          # the notice of LICENSE_script_header
+            raise ValueError("%s has no MPL notice at the top: check its license before importing it" % path)
+        name = avsitter_name(path)
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*\.lsl", name):
+            raise ValueError("unexpected file name for %s: %r" % (path, name))
+        files.append((name, data))
+        manifest.append("%s  %s  %s" % (name, lf_sha256(data), path))
+    if not files:
+        raise ValueError("no .lsl file found in %s" % AVSITTER_REPO)
+    if "LICENSE" not in names:
+        raise ValueError("no LICENSE file in %s" % AVSITTER_REPO)
+    source = (
+        "Source: https://github.com/%s\n"
+        "Commit: %s\n"
+        "Date: %s\n"
+        "License: Mozilla Public License 2.0 (LICENSE in this folder, notice at the top of each script)\n"
+        "Scripts: %d, byte for byte as in the commit, @NOISY@ with diagnostics in a .expected file\n"
+        "Files (name, SHA-256 with CRLF read as LF, path in the repository):\n%s\n"
+        % (AVSITTER_REPO, sha, date, len(files), "\n".join(manifest)))
+    return files, source, {"LICENSE": read("LICENSE")}, "%d scripts" % len(files)
+
+
+SOURCES = {
+    "wiki": {"repo": REPO, "dest": lambda: DEST, "wanted": lambda path: path.startswith(PAGES + "/") and path.endswith(".mdx"),
+             "build": wiki_files},
+    "avsitter": {"repo": AVSITTER_REPO, "dest": lambda: AVSITTER_DEST,
+                 "wanted": lambda path: path.endswith(".lsl") or path == "LICENSE", "build": avsitter_files},
+}
+
+
+def check_names(files):
+    seen = {}
+    for name, data in files:
+        key = name.lower()                          # case-insensitive file systems (Windows, macOS)
+        if key in seen:
+            raise ValueError("two scripts would be named %s" % name)
+        seen[key] = name
+
+
+def read_checkout(folder, wanted):
+    """Files (read as bytes), commit and commit date of a local git checkout."""
     folder = pathlib.Path(folder)
     run = lambda *args: subprocess.run(["git", "-C", str(folder)] + list(args), check=True,
                                        capture_output=True, text=True).stdout.strip()
     sha = run("rev-parse", "HEAD")
     date = run("log", "-1", "--format=%cI")[:10]
-    names = [p.relative_to(folder).as_posix() for p in (folder / PAGES).rglob("*.mdx")]
-    read = lambda path: (folder / path).read_text(encoding="utf-8")
+    names = [n for n in run("ls-files", "-z").split("\0") if n and wanted(n)]
+    read = lambda path: (folder / path).read_bytes()
     return read, names, sha, date
 
 
-def read_tarball(data):
-    """Pages of a GitHub tarball (top folder <repo>-<sha>/), read in memory: nothing is extracted to disk."""
-    pages = {}
+def read_tarball(data, wanted):
+    """Files of a GitHub tarball (top folder <repo>-<sha>/), read in memory: nothing is extracted to disk."""
+    files = {}
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
         for member in tar:
             parts = member.name.split("/", 1)
-            if len(parts) == 2 and member.isfile() and parts[1].startswith(PAGES + "/") and parts[1].endswith(".mdx"):
-                pages[parts[1]] = tar.extractfile(member).read().decode("utf-8")
-    return pages.__getitem__, list(pages)
+            if len(parts) == 2 and member.isfile() and ".." not in parts[1].split("/") and wanted(parts[1]):
+                files[parts[1]] = tar.extractfile(member).read()
+    return files.__getitem__, list(files)
 
 
-def download(ref):
-    """Commit, date and pages of a ref of secondlife/create, from the GitHub API and the commit's tarball."""
-    commit = json.loads(fetch("https://api.github.com/repos/%s/commits/%s" % (REPO, urllib.parse.quote(ref, safe="/"))))
+def download(repo, ref, wanted):
+    """Commit, date and files of a ref of a GitHub repository, from the GitHub API and the commit's tarball."""
+    commit = json.loads(fetch("https://api.github.com/repos/%s/commits/%s" % (repo, urllib.parse.quote(ref, safe="/"))))
     sha = commit["sha"]
     if not _SHA.fullmatch(sha):
         raise ValueError("unexpected commit sha from the GitHub API: %r" % sha)
     date = commit["commit"]["committer"]["date"][:10]
-    data = fetch("https://codeload.github.com/%s/tar.gz/%s" % (REPO, sha), MAX_TARBALL)
-    read, names = read_tarball(data)
+    data = fetch("https://codeload.github.com/%s/tar.gz/%s" % (repo, sha), MAX_TARBALL)
+    read, names = read_tarball(data, wanted)
     return read, names, sha, date
 
 
@@ -244,47 +337,46 @@ def refresh_expected(lslint, dest):
     noisy = [lsl.stem for lsl in sorted(dest.glob("*.lsl")) if record(lslint, lsl)]
     path = dest / SOURCE_TXT
     if path.exists():
-        text = re.sub(r"left out\), \d+ with diagnostics", "left out), %d with diagnostics" % len(noisy),
-                      path.read_text(encoding="utf-8"))
+        text = re.sub(r", \d+ with diagnostics", ", %d with diagnostics" % len(noisy), path.read_text(encoding="utf-8"))
         _write(path, text)
     return noisy
 
 
-def write_all(entries, fragments, sha, date, lslint, dest):
+def write_all(files, source, extras, lslint, dest):
+    """Write the scripts byte for byte and the extra files, record the .expected files, remove stale ones."""
+    check_names(files)
     dest.mkdir(parents=True, exist_ok=True)
     keep = set()
     noisy = []
-    for entry in entries:
-        lsl = dest / (entry["name"] + ".lsl")
-        _write(lsl, header(entry, sha, date[:4]) + entry["code"])
-        keep.add(lsl.name)
+    for name, data in files:
+        lsl = dest / name
+        with open(str(lsl), "wb") as handle:
+            handle.write(data)
+        keep.add(name)
         if record(lslint, lsl):
-            keep.add(entry["name"] + ".expected")
-            noisy.append(entry["name"])
+            keep.add(lsl.stem + ".expected")
+            noisy.append(lsl.stem)
+    for name, data in extras.items():
+        with open(str(dest / name), "wb") as handle:
+            handle.write(data)
     removed = []
     for old in sorted(dest.iterdir()):
         if old.suffix in (".lsl", ".expected") and old.name not in keep:
             old.unlink()
             removed.append(old.name)
-    licenses = sorted(set("CC BY-SA 3.0" if e["wiki"] else "CC0 1.0" for e in entries))
-    _write(dest / SOURCE_TXT, (
-        "Source: https://github.com/%s\n"
-        "Commit: %s\n"
-        "Date: %s\n"
-        "Pages: %s/{%s}/*.mdx\n"
-        "Scripts: %d complete scripts (%d fragments left out), %d with diagnostics in a .expected file\n"
-        "Licenses: %s\n" % (REPO, sha, date, PAGES, ",".join(KINDS), len(entries), fragments, len(noisy),
-                            ", ".join(licenses))))
+    _write(dest / SOURCE_TXT, source.replace(NOISY, str(len(noisy))))
     return noisy, removed
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--source", choices=sorted(SOURCES), help="what to import (default: wiki)")
     src = ap.add_mutually_exclusive_group()
-    src.add_argument("--ref", help="git ref of %s to import (default: the commit pinned in %s)" % (REPO, SOURCE_TXT))
-    src.add_argument("--from-dir", help="a local git checkout of %s instead of downloading" % REPO)
+    src.add_argument("--ref", help="git ref of the source to import (default: the commit pinned in its %s)" % SOURCE_TXT)
+    src.add_argument("--from-dir", help="a local git checkout of the source instead of downloading")
     src.add_argument("--refresh-expected", action="store_true",
-                     help="keep the scripts, only run lslint again and rewrite the .expected files (offline)")
+                     help="keep the scripts, only run lslint again and rewrite the .expected files (offline); "
+                          "every source unless --source is given")
     ap.add_argument("--lslint", help="the lslint binary (default: lslint or lslint.exe in this folder)")
     args = ap.parse_args(argv)
 
@@ -292,21 +384,28 @@ def main(argv=None):
     if lslint is None:
         sys.exit("lslint not found: build it first (make, or build_win64.cmd) or pass --lslint")
     if args.refresh_expected:
-        noisy = refresh_expected(lslint, DEST)
-        print("with diagnostics (review their .expected file): %s" % (", ".join(noisy) or "none"))
+        for key in [args.source] if args.source else sorted(SOURCES):
+            dest = SOURCES[key]["dest"]()
+            if dest.is_dir():
+                noisy = refresh_expected(lslint, dest)
+                print("%s: with diagnostics (review their .expected file): %s" % (key, ", ".join(noisy) or "none"))
         return 0
+    source = SOURCES[args.source or "wiki"]
+    dest = source["dest"]()
     if args.from_dir:
-        read, names, sha, date = read_checkout(args.from_dir)
+        read, names, sha, date = read_checkout(args.from_dir, source["wanted"])
     else:
-        ref = args.ref or pinned_commit(DEST)
+        ref = args.ref or pinned_commit(dest)
         if ref is None:
-            sys.exit("no commit pinned in %s: pass --ref or --from-dir" % (DEST / SOURCE_TXT))
-        read, names, sha, date = download(ref)
-    entries, fragments = collect(read, names)
-    if not entries:
-        sys.exit("no complete script found under %s: has the layout of %s changed?" % (PAGES, REPO))
-    noisy, removed = write_all(entries, fragments, sha, date, lslint, DEST)
-    print("%s %s (%s): %d scripts, %d fragments left out" % (REPO, sha[:12], date, len(entries), fragments))
+            sys.exit("no commit pinned in %s: pass --ref or --from-dir" % (dest / SOURCE_TXT))
+        read, names, sha, date = download(source["repo"], ref, source["wanted"])
+    try:
+        files, text, extras, summary = source["build"](read, names, sha, date)
+        check_names(files)
+    except ValueError as err:
+        sys.exit(str(err))
+    noisy, removed = write_all(files, text, extras, lslint, dest)
+    print("%s %s (%s): %s" % (source["repo"], sha[:12], date, summary))
     print("with diagnostics (review their .expected file): %s" % (", ".join(noisy) or "none"))
     if removed:
         print("removed: %s" % ", ".join(removed))

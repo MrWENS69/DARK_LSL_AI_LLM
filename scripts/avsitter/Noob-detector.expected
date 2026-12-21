@@ -1,0 +1,6 @@
+ WARN:: ( 36,  8): [E20009] variable `out' declared but never used.
+ WARN:: ( 37,  8): [E20009] variable `next_out' declared but never used.
+ WARN:: (173, 16): [E20009] variable `line' declared but never used.
+ WARN:: (199, 40): [E20012] Condition is always false.
+ WARN:: (286, 12): [E20012] Condition is always false.
+TOTAL:: Errors: 0  Warnings: 5

@@ -1,0 +1,3 @@
+ WARN:: ( 15,  7): [E20009] variable `version' declared but never used.
+ WARN:: ( 64, 37): [E20009] variable `av' declared but never used.
+TOTAL:: Errors: 0  Warnings: 2

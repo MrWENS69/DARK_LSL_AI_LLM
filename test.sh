@@ -11,8 +11,12 @@ for f in scripts/*.lsl scripts/*/*.lsl ; do
     tr -d '\r' < "${f%.lsl}.expected" > ./test.exp.txt
     ./lslint -m -s -\# "$f" 2>&1 | tr -d '\r' | diff ./test.exp.txt - > ./test.run.txt 2>&1
   elif [ "${f#scripts/wiki_examples/}" != "$f" ] ; then
+    # third-party code without diagnostics: -s like lslcheck, Mono and LSO
     ./lslint -m -s -\# -A "$f" > ./test.run.txt 2>&1 \
     && ./lslint -m- -s -\# -A "$f" > ./test.run.txt 2>&1
+  elif [ "${f#scripts/avsitter/}" != "$f" ] ; then
+    # AVsitter needs Mono (64 KiB): -s, Mono only
+    ./lslint -m -s -\# -A "$f" > ./test.run.txt 2>&1
   elif [ "${f#scripts/mono/}" != "$f" ] ; then
     ./lslint -m -\# -A "$f" > ./test.run.txt 2>&1
   elif [ "${f#scripts/lso/}" != "$f" ] ; then

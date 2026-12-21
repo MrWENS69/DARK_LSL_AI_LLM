@@ -1,0 +1,2 @@
+ WARN:: (606, 69): [E20024] Call to a user function (it may act or fail) in the right operand of `||' always runs: LSL does not short-circuit && and ||, and the right operand is evaluated first. Use a nested if.
+TOTAL:: Errors: 0  Warnings: 1

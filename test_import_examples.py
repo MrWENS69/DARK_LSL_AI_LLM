@@ -182,10 +182,11 @@ def tarball(found, top="create-" + "a" * 40):
 
 class Sources(unittest.TestCase):
     def test_tarball_read_in_memory(self):
-        read, names = ie.read_tarball(tarball(pages()))
+        read, names = ie.read_tarball(tarball(pages()), ie.SOURCES["wiki"]["wanted"])
         self.assertIn(ie.PAGES + "/functions/llfrand.mdx", names)
         self.assertNotIn("src/content/docs/script/learn-lua/from-lsl.mdx", names)
-        self.assertEqual(read(ie.PAGES + "/functions/llownersay.mdx"), PLAIN_PAGE)
+        self.assertEqual(read(ie.PAGES + "/functions/llownersay.mdx"), PLAIN_PAGE.encode("utf-8"))
+        self.assertFalse([n for n in names if ".." in n])
 
     def test_download_resolves_the_ref_then_fetches_that_commit(self):
         sha = "c" * 40
@@ -198,7 +199,7 @@ class Sources(unittest.TestCase):
             return tarball(pages())
 
         with mock.patch.object(ie, "fetch", fake_fetch):
-            read, names, got_sha, date = ie.download("main")
+            read, names, got_sha, date = ie.download("secondlife/create", "main", ie.SOURCES["wiki"]["wanted"])
         self.assertEqual((got_sha, date), (sha, "2026-10-22"))
         self.assertEqual(calls, ["https://api.github.com/repos/secondlife/create/commits/main",
                                  "https://codeload.github.com/secondlife/create/tar.gz/" + sha])
@@ -206,7 +207,7 @@ class Sources(unittest.TestCase):
     def test_download_refuses_a_strange_sha(self):
         with mock.patch.object(ie, "fetch", lambda url, limit=None: b'{"sha": "../x", "commit": {}}'):
             with self.assertRaises(ValueError):
-                ie.download("main")
+                ie.download("secondlife/create", "main", lambda path: True)
 
     def test_pinned_commit(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -219,7 +220,9 @@ class Sources(unittest.TestCase):
 class WriteAll(unittest.TestCase):
     def test_files_expected_reports_and_stale_files(self):
         found = pages()
-        entries, fragments = ie.collect(found.__getitem__, list(found))
+        files, source, extras, summary = ie.wiki_files(lambda path: found[path].encode("utf-8"), list(found),
+                                                       "e" * 40, "2026-10-22")
+        self.assertEqual(summary, "4 scripts, 1 fragments left out")
 
         def fake_report(lslint, path):
             if path.name == "llfrand_3.lsl":
@@ -233,7 +236,7 @@ class WriteAll(unittest.TestCase):
             (dest / "gone_1.expected").write_text("old", encoding="utf-8")
             (dest / "llfrand_1.expected").write_text("stale", encoding="utf-8")
             with mock.patch.object(ie, "diagnostics", fake_report):
-                noisy, removed = ie.write_all(entries, fragments, "e" * 40, "2026-10-22", "lslint", dest)
+                noisy, removed = ie.write_all(files, source, extras, "lslint", dest)
             self.assertEqual(noisy, ["llfrand_3"])
             self.assertEqual(removed, ["gone_1.expected", "gone_1.lsl"])     # llfrand_1.expected: clean now, removed by record()
             self.assertEqual(sorted(p.name for p in dest.iterdir()),
@@ -246,6 +249,82 @@ class WriteAll(unittest.TestCase):
             self.assertIn("Commit: " + "e" * 40, source)
             self.assertIn("4 complete scripts (1 fragments left out), 1 with diagnostics", source)
             self.assertIn("Licenses: CC BY-SA 3.0, CC0 1.0", source)
+
+
+MPL_NOTICE = b"""/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+"""
+
+
+def avsitter_repo():
+    return {
+        "AVsitter2/[AV]sitA.lsl": MPL_NOTICE + b"default { state_entry() { llOwnerSay(\"\xe2\x84\xa2\"); } }\n",
+        "AVsitter2/Plugins/AVcontrol/Xcite!-Sensations/[AV]Xcite!.lsl": MPL_NOTICE + b"default { state_entry() { } }\n",
+        "AVsitter1/Root.lsl": MPL_NOTICE + b"default { state_entry() { } }\n",
+        "LICENSE": b"Mozilla Public License Version 2.0\n",
+    }
+
+
+class AVsitter(unittest.TestCase):
+    def test_flat_portable_names(self):
+        self.assertEqual(ie.avsitter_name("AVsitter2/[AV]sitA.lsl"), "AV-sitA.lsl")
+        self.assertEqual(ie.avsitter_name("AVsitter2/Plugins/AVcontrol/Xcite!-Sensations/[AV]Xcite!.lsl"), "AV-Xcite.lsl")
+        self.assertEqual(ie.avsitter_name("AVsitter2/Utilities/Noob-detector.lsl"), "Noob-detector.lsl")
+        self.assertEqual(ie.avsitter_name("AVsitter1/Root-Security.lsl"), "AVsitter1-Root-Security.lsl")
+
+    def test_byte_for_byte_with_manifest_and_license(self):
+        repo = avsitter_repo()
+        files, source, extras, summary = ie.avsitter_files(repo.__getitem__, list(repo), "f" * 40, "2026-09-16")
+        self.assertEqual(dict(files), {"AV-sitA.lsl": repo["AVsitter2/[AV]sitA.lsl"],
+                                       "AV-Xcite.lsl": repo["AVsitter2/Plugins/AVcontrol/Xcite!-Sensations/[AV]Xcite!.lsl"],
+                                       "AVsitter1-Root.lsl": repo["AVsitter1/Root.lsl"]})
+        self.assertEqual(extras, {"LICENSE": repo["LICENSE"]})
+        self.assertEqual(summary, "3 scripts")
+        self.assertIn("Commit: " + "f" * 40, source)
+        self.assertIn("AV-sitA.lsl  %s  AVsitter2/[AV]sitA.lsl" % ie.lf_sha256(repo["AVsitter2/[AV]sitA.lsl"]), source)
+        self.assertIn(ie.NOISY + " with diagnostics", source)
+
+    def test_crlf_reads_as_lf(self):
+        self.assertEqual(ie.lf_sha256(b"a\r\nb\n"), ie.lf_sha256(b"a\nb\n"))
+
+    def test_a_script_without_the_mpl_notice_is_refused(self):
+        repo = avsitter_repo()
+        repo["AVsitter2/other.lsl"] = b"default { state_entry() { } }\n"
+        with self.assertRaises(ValueError):
+            ie.avsitter_files(repo.__getitem__, list(repo), "f" * 40, "2026-09-16")
+
+    def test_no_license_file_is_refused(self):
+        repo = avsitter_repo()
+        del repo["LICENSE"]
+        with self.assertRaises(ValueError):
+            ie.avsitter_files(repo.__getitem__, list(repo), "f" * 40, "2026-09-16")
+
+    def test_name_clash_is_refused(self):
+        with self.assertRaises(ValueError):
+            ie.check_names([("AV-sitA.lsl", b""), ("av-sita.lsl", b"")])
+
+
+@unittest.skipUnless((ie.AVSITTER_DEST / ie.SOURCE_TXT).exists(), "scripts/avsitter is not there")
+class AVsitterCorpus(unittest.TestCase):
+    """The AVsitter scripts of the corpus are the ones of the pinned commit, byte for byte."""
+
+    def test_files_match_the_manifest(self):
+        text = (ie.AVSITTER_DEST / ie.SOURCE_TXT).read_text(encoding="utf-8")
+        listed = {}
+        for line in text.split("Files (", 1)[1].splitlines()[1:]:
+            if line.strip():
+                name, digest, path = line.split("  ", 2)
+                listed[name] = digest
+        self.assertGreater(len(listed), 30)
+        on_disk = sorted(p.name for p in ie.AVSITTER_DEST.glob("*.lsl"))
+        self.assertEqual(on_disk, sorted(listed))
+        for name, digest in listed.items():
+            with self.subTest(name):
+                self.assertEqual(ie.lf_sha256((ie.AVSITTER_DEST / name).read_bytes()), digest)
+        self.assertIn(b"Mozilla Public License Version 2.0", (ie.AVSITTER_DEST / "LICENSE").read_bytes())
 
 
 class RefreshExpected(unittest.TestCase):
@@ -291,6 +370,29 @@ class OfflineRun(unittest.TestCase):
             self.assertIn("4 scripts, 1 fragments left out", out.getvalue())
             self.assertIn("Commit: " + sha, (dest / "SOURCE.txt").read_text(encoding="utf-8"))
             self.assertIn(sha[:12], (dest / "llownersay_1.lsl").read_text(encoding="utf-8"))
+
+    def test_avsitter_from_a_local_checkout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = pathlib.Path(tmp) / "AVsitter"
+            for name, data in avsitter_repo().items():
+                path = repo / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+            git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                   "-c", "core.autocrlf=false"]
+            subprocess.run(["git", "init", "-q", str(repo)], check=True)
+            subprocess.run(git + ["add", "."], check=True)
+            subprocess.run(git + ["commit", "-q", "-m", "scripts"], check=True)
+            dest = pathlib.Path(tmp) / "out"
+            with mock.patch.object(ie, "AVSITTER_DEST", dest), \
+                    mock.patch.object(ie, "find_lslint", lambda given: "lslint"), \
+                    mock.patch.object(ie, "diagnostics", lambda lslint, path: "TOTAL:: Errors: 0  Warnings: 0\n"), \
+                    redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(ie.main(["--source", "avsitter", "--from-dir", str(repo)]), 0)
+            self.assertIn("3 scripts", out.getvalue())
+            self.assertEqual((dest / "AV-sitA.lsl").read_bytes(), avsitter_repo()["AVsitter2/[AV]sitA.lsl"])
+            self.assertTrue((dest / "LICENSE").exists())
+            self.assertIn("0 with diagnostics", (dest / "SOURCE.txt").read_text(encoding="utf-8"))
 
     def test_no_lslint_no_write(self):
         with mock.patch.object(ie, "find_lslint", lambda given: None):

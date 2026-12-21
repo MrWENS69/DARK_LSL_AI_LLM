@@ -1,0 +1,5 @@
+ WARN:: ( 19,  8): [E20009] variable `script_basename' declared but never used.
+ WARN:: ( 70,  1): [E20009] function `back_to_adjust' declared but never used.
+ WARN:: ( 80, 65): [E20001] Declaration of `active_prim' in this scope shadows previous declaration at (23, 9)
+ WARN:: (233, 13): [E20024] Call to a user function (it may act or fail) in the left operand of `||' always runs: LSL does not short-circuit && and ||, and the right operand is evaluated first. Use a nested if.
+TOTAL:: Errors: 0  Warnings: 4

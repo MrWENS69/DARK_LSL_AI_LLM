@@ -1,0 +1,9 @@
+ WARN:: ( 18,  5): [E20009] variable `key_request' declared but never used.
+ WARN:: ( 26,  8): [E20009] variable `notecard_name' declared but never used.
+ WARN:: ( 34,  9): [E20009] variable `verbose' declared but never used.
+ WARN:: ( 43,  9): [E20009] variable `adding_item_type' declared but never used.
+ WARN:: (109,  6): [E20009] function `order_buttons' declared but never used.
+ WARN:: (396, 17): [E20009] variable `two' declared but never used.
+ WARN:: (603, 36): [E20009] variable `pos' declared but never used.
+ WARN:: (604, 36): [E20009] variable `rot' declared but never used.
+TOTAL:: Errors: 0  Warnings: 8

@@ -17,10 +17,10 @@ personal data, credentials, or anything that belongs to a private project.
 | `logger.hh`, `logger.cc` | Error and warning codes (`E_*` 1xxxx, `W_*` 2xxxx), message table, assertion checking. |
 | `builtins.txt`, `builtins_txt.cc`, `builtins_version.txt` | Functions, events and constants. Generated, never hand-edited. |
 | `update_builtins.py` | Refreshes the three files above, the copy bundled in `lsltest/data/` and `lsltest/data/lsl_doc.json` (the `lslcheck --doc` reference, read from `lsl_definitions.yaml` with a small YAML reader) from secondlife/lsl-definitions. |
-| `import_examples.py` | Refreshes `scripts/wiki_examples/` from a pinned commit of secondlife/create (Linden Lab's docs, the wiki examples included) and writes the `.expected` files; `--refresh-expected` only reruns lslint. |
+| `import_examples.py` | Refreshes the third-party corpus from pinned commits: `scripts/wiki_examples/` from secondlife/create (Linden Lab's docs, the wiki examples included), `scripts/avsitter/` from AVsitter/AVsitter (`--source avsitter`); writes the `.expected` files; `--refresh-expected` only reruns lslint. |
 | `lslcheck.py` | Front end: GCC-style or JSON output, directory scan, exit codes, `--doc NAME` offline reference. |
 | `lsltest/` | Runs LSL outside Second Life: lexer and parser (`lexer.py`, `parser.py`, `nodes.py`; same grammar as lslint), interpreter with LSL semantics (`interp.py`, `values.py`), pure builtins (`pure.py`), fake simulator (`sim.py`: world setup, clock, queues, event injection, builtin dispatch) whose acting builtins live in the mixins `sim_chat.py`, `sim_time.py`, `sim_objects.py`, `sim_http.py`, `sim_events.py` and `sim_linkset_data.py` (one `ll_Xxx` method each), records (`world.py`), constants and limits (`limits.py`), unittest helpers (`testing.py`), CLI (`__main__.py`), exceptions (`errors.py`), version (`_version.py`, read by `pyproject.toml`). `signatures.py` reads `data/builtins.txt`, the bundled copy of the signatures and constants: no LSL constant is declared anywhere else; `data/lsl_doc.json` is the `lslcheck --doc` reference. `test_lsltest.py` covers it. |
-| `scripts/` | Test corpus. One folder per option that needs a flag. `scripts/wiki_examples/` is third-party code (CC BY-SA 3.0), generated, never hand-edited. |
+| `scripts/` | Test corpus. One folder per option that needs a flag. `scripts/wiki_examples/` (CC BY-SA 3.0) and `scripts/avsitter/` (MPL 2.0) are third-party code, generated, never hand-edited. |
 | `test.sh` | Runs the corpus with `-A` assertion checking; a script with a `.expected` file must produce exactly that report instead. |
 | `skills/lsl-dev/` | Installable skill for Claude Code, readable by any assistant. `references/` holds the LSL facts and the error code table. |
 | `gen_error_codes.py` | Regenerates `skills/lsl-dev/references/error-codes.md` from the logger tables. |
@@ -122,7 +122,8 @@ allows it, never from a private project. The code stays as published; the
 importer only adds an attribution header (source, copyright holder,
 license) to files that lack one, and the folder's README says which license
 applies. Refresh it
-with its importer (`python import_examples.py`), never by hand, and commit
+with its importer (`python import_examples.py`, `--source` for another
+source), never by hand, and commit
 the scripts, the `.expected` files and `SOURCE.txt` together with a message
 that names the source commit.
 

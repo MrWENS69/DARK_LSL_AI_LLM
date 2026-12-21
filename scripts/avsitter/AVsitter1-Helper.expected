@@ -1,0 +1,2 @@
+ WARN:: ( 19,  9): [E20009] variable `click_registered' declared but never used.
+TOTAL:: Errors: 0  Warnings: 1

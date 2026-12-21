@@ -1,0 +1,2 @@
+ WARN:: ( 89,  6): [E20009] variable `ring_prims' declared but never used.
+TOTAL:: Errors: 0  Warnings: 1

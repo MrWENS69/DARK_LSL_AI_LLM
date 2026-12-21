@@ -1,0 +1,4 @@
+ WARN:: ( 43, 22): [E20009] variable `details' declared but never used.
+ WARN:: ( 50, 26): [E20009] variable `local_avsit_prim_rot' declared but never used.
+ WARN:: ( 59, 26): [E20009] variable `final_local_target_rot' declared but never used.
+TOTAL:: Errors: 0  Warnings: 3

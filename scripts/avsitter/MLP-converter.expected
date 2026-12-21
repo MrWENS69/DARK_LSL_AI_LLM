@@ -1,0 +1,2 @@
+ WARN:: ( 17,  8): [E20009] variable `product' declared but never used.
+TOTAL:: Errors: 0  Warnings: 1
