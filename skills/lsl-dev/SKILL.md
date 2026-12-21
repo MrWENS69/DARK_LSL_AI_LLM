@@ -30,7 +30,9 @@ a warning.
    Never guess a signature, a constant or a delay: `lslcheck --doc llName`
    (or a prefix, `lslcheck --doc PRIM_`) prints the reference offline, and
    `lslcheck --doc llName --examples` the official examples of the wiki. Read
-   their lslint verdict: a few published examples do not compile.
+   their lslint verdict: a few published examples do not compile. Before using
+   a function you do not know well, read `lslcheck --doc llName --notes`: the
+   caveats of its official page (limits, throttles, what it does not do).
 4. **Fix every error. Read every warning** and either fix it or explain in one
    sentence why it is intended. `--strict` makes warnings fail on purpose.
 5. **Test it**: write `tests/test_<script>.py` with `lsltest` (see

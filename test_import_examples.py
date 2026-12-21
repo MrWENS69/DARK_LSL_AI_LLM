@@ -337,6 +337,76 @@ class AVsitterCorpus(unittest.TestCase):
         self.assertIn(b"Mozilla Public License Version 2.0", (ie.AVSITTER_DEST / "LICENSE").read_bytes())
 
 
+NOTES_PAGE = """---
+title: llSetScale
+---
+
+import LSLFunction from '@components/LSLFunction.astro';
+
+<LSLFunction name="llSetScale" />
+
+{/* DO NOT EDIT ABOVE THIS LINE */}
+
+import WikiAttribution from '@components/WikiAttribution.astro';
+
+- Only the *prim* the script is in, **not** the object. See [llSetLinkPrimitiveParams](../llsetlinkprimitiveparams/).
+
+### Physics
+
+Does not work on physical prims.
+
+## Examples
+
+```lsl
+default { state_entry() { llSetScale(<1.0, 1.0, 1.0>); } }
+```
+
+## Caveats
+
+- Range 0.01 to 64.0:
+
+  ```lsl
+  default { state_entry() { llSetScale(<100.0, 1.0, 1.0>); } }
+  ```
+
+  ```text
+  <64.00000, 1.00000, 1.00000>
+  ```
+
+## Notes
+
+Add additional notes, caveats, or tips here.
+
+## See Also
+
+- [llGetScale](../llgetscale/)
+
+<WikiAttribution />
+"""
+
+
+class PageNotes(unittest.TestCase):
+    def test_sections_as_plain_text(self):
+        notes = ie.page_notes(NOTES_PAGE, "llSetScale")
+        self.assertEqual([s["heading"] for s in notes], ["Details", "Caveats"])     # Notes is the empty template
+        details, caveats = notes[0]["text"], notes[1]["text"]
+        self.assertEqual(details, "- Only the *prim* the script is in, not the object. See llSetLinkPrimitiveParams.\n\n"
+                                  "Physics:\n\nDoes not work on physical prims.")
+        self.assertIn("    [example 2: lslcheck --doc llSetScale --examples]", caveats)  # numbered like code_blocks
+        self.assertIn("    <64.00000, 1.00000, 1.00000>", caveats)                          # other code kept, indented
+        self.assertNotIn("```", caveats)
+        self.assertNotIn("llGetScale", "".join(s["text"] for s in notes))                # See Also is left out
+        self.assertNotIn("WikiAttribution", "".join(s["text"] for s in notes))
+
+    def test_example_numbers_match_the_blocks(self):
+        blocks = ie.code_blocks(NOTES_PAGE)
+        self.assertEqual(len(blocks), 2)
+        self.assertIn("100.0", blocks[1])
+
+    def test_no_prose_no_notes(self):
+        self.assertEqual(ie.page_notes(PLAIN_PAGE, "llOwnerSay"), [])
+
+
 class ExamplesIndex(unittest.TestCase):
     """lsl_examples.json, the data of `lslcheck --doc NAME --examples`."""
 
@@ -361,6 +431,8 @@ class ExamplesIndex(unittest.TestCase):
         self.assertEqual(frand["blocks"][1]["code"], ie.code_blocks(PAGE)[1])
         say = index["examples"]["llOwnerSay"]
         self.assertEqual((say["wiki"], say["license"]), ("", "CC0 1.0"))
+        self.assertEqual(say["notes"], [])
+        self.assertEqual(frand["notes"], [])                     # everything after "## Examples" is examples
         self.assertNotIn("from-lsl", json.dumps(index))           # only the reference pages
 
     def test_written_only_where_the_package_data_is(self):

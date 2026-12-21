@@ -312,7 +312,9 @@ EXAMPLES_FIXTURE = {
                                  "complete": True, "script": "lllisten_1", "lslint": "clean"},
                                 {"code": "llListen(5, \"\", llGetOwner(), \"\");\n", "complete": False},
                                 {"code": "default { touch_start() { } }\n", "complete": True, "script": "lllisten_3",
-                                 "lslint": "1 error"}]},
+                                 "lslint": "1 error"}],
+                     "notes": [{"heading": "Details", "text": "- Listens are released on a state change."},
+                               {"heading": "Caveats", "text": "- At most 65 listens per script.\x1b[2J"}]},
         "llSleep": {"url": "https://create.secondlife.com/script/lsl-reference/functions/llsleep/", "wiki": "",
                     "license": "CC0 1.0", "blocks": [{"code": "llSleep(1.0);\x1b[31m\n", "complete": False}]},
     },
@@ -338,10 +340,12 @@ class DocExamplesTest(DocTest):
     def test_the_card_says_how_many_examples(self):
         code, out = self.run_doc("llListen")
         self.assertEqual(code, 0, out)
-        self.assertIn("3 official examples: lslcheck --doc llListen --examples", out)
+        self.assertIn("official page: 3 examples, caveats and notes: lslcheck --doc llListen --examples --notes", out)
         self.assertNotIn("--- example", out)
-        code, out = self.run_doc("listen")                     # no examples for the event: no hint
-        self.assertNotIn("official example", out)
+        code, out = self.run_doc("listen")                     # nothing for the event: no hint
+        self.assertNotIn("official page", out)
+        code, out = self.run_doc("llSleep")
+        self.assertIn("official page: 1 example: lslcheck --doc llSleep --examples", out)
 
     def test_examples_follow_the_card(self):
         code, out = self.run_doc("llListen", "--examples")
@@ -367,6 +371,31 @@ class DocExamplesTest(DocTest):
         self.assertEqual(len(report["results"][0]["matches"][0]["examples"]["blocks"]), 3)
         self.assertEqual(report["examples_source"]["commit"], "0" * 40)
 
+    def test_notes_follow_the_card(self):
+        code, out = self.run_doc("llListen", "--notes")
+        self.assertEqual(code, 0, out)
+        card, _, notes = out.partition("Notes of llListen: https://create.secondlife.com/")
+        self.assertTrue(card.startswith("integer llListen("))
+        self.assertIn("CC BY-SA 3.0", notes)
+        self.assertIn("--- Details\n- Listens are released on a state change.\n--- Caveats\n- At most 65", notes)
+        self.assertNotIn("\x1b", out)
+        self.assertNotIn("--- example", out)
+        self.assertNotIn("official page", out)
+
+    def test_notes_and_examples_together(self):
+        code, out = self.run_doc("llListen", "--notes", "--examples")
+        self.assertLess(out.index("Notes of llListen"), out.index("Examples of llListen"))
+
+    def test_json_carries_the_notes_when_asked(self):
+        code, out = self.run_doc("llListen", "--notes", "--json")
+        match = json.loads(out)["results"][0]["matches"][0]
+        self.assertEqual([s["heading"] for s in match["notes"]["sections"]], ["Details", "Caveats"])
+        self.assertNotIn("examples", match)
+        code, out = self.run_doc("llListen", "--examples", "--json")
+        match = json.loads(out)["results"][0]["matches"][0]
+        self.assertNotIn("notes", match["examples"])
+        self.assertNotIn("notes", match)
+
     def test_a_missing_examples_file_is_a_note(self):
         err = io.StringIO()
         with mock.patch.object(lslcheck, "examples_file", lambda: None), redirect_stderr(err):
@@ -378,6 +407,8 @@ class DocExamplesTest(DocTest):
     def test_examples_without_doc_is_a_usage_error(self):
         with self.assertRaises(SystemExit), redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             lslcheck.main(["--examples", "script.lsl"])
+        with self.assertRaises(SystemExit), redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            lslcheck.main(["--notes", "script.lsl"])
 
 
 @unittest.skipUnless(os.path.isfile(BINARY), "lslint binary not built")
