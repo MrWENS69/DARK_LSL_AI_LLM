@@ -1,3 +1,19 @@
+1.5.3: 2026-12-21
+	- lslint -e: a request whose answer is an event the script cannot receive.
+	  A state that opens a listen or a repeating sensor needs the listen or
+	  sensor / no_sensor event itself, since a state change releases them
+	  (warning 20026); llSensor, llSetTimerEvent, llRequestURL, llRequestSecureURL,
+	  llTarget and llRotTarget need their event in at least one state (warning
+	  20027). lslcheck passes -e by default, --no-missing-events turns it off. It
+	  finds a listen and a timer two wiki examples never handle, and nothing on
+	  AVsitter
+	- lslint warning 20028, on by default: `!x & MASK` is always 0, since `!` binds
+	  tighter than &, |, == and !=; also `| K`, `== K` and `!= K` with a constant K
+	  other than 0 and 1. The official llClearCameraParams example tests a
+	  permission that way, and the test never holds
+	- lslint: undefined behaviour removed from the constant folding of string to
+	  integer casts (delete[] for buffers allocated with new[])
+
 1.5.2: 2026-12-21
 	- lslint -s: an effect in the left operand of && or || is reported only when it
 	  acts on the world or writes a variable the right operand reads or writes
