@@ -23,9 +23,9 @@ path upstream; `test_import_examples.py` checks the copies against it.
 
 ## How they are tested
 
-`sh test.sh` runs every script with `-m -s` (Mono only: AVsitter needs the
+`sh test.sh` runs every script with `-m -s -e` (Mono only: AVsitter needs the
 64 KiB of Mono). A script that comes with a `.expected` file must make
-`lslint -m -s -#` print exactly that file; the others must be clean.
+`lslint -m -s -e -#` print exactly that file; the others must be clean.
 
 At `4cf0c3c`: no error. 82 warnings in 27 scripts:
 

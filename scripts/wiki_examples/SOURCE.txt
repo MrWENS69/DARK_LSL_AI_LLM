@@ -2,5 +2,5 @@ Source: https://github.com/secondlife/create
 Commit: b87dd794787d8f327e5a07c0dbe9a553d092c6cf
 Date: 2026-10-23
 Pages: src/content/docs/script/lsl-reference/{functions,events,constants}/*.mdx
-Scripts: 490 complete scripts (248 fragments left out), 16 with diagnostics in a .expected file
+Scripts: 490 complete scripts (248 fragments left out), 18 with diagnostics in a .expected file
 Licenses: CC BY-SA 3.0

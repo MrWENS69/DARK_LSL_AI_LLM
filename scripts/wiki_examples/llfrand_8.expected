@@ -1,0 +1,2 @@
+ WARN:: ( 20,  9): [E20027] `llSetTimerEvent' is called but no state has a `timer' event, so the timer fires for nothing: add the event or remove the call.
+TOTAL:: Errors: 0  Warnings: 1

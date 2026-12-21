@@ -95,6 +95,7 @@ bool lazy_lists = false;
 bool override_fn = false;
 bool god_mode = false;
 bool warn_side_effects = false;
+bool warn_missing_events = false;
 
 void print_walk( char *str ) {
    int i;
@@ -981,6 +982,8 @@ void usage(const char *name) {
    printf("\t-s\t\tFlag: Warn about calls, assignments, ++/-- and divisions in && / || operands,\n"
           "\t\t\t   and about a variable written in one function argument, list element or\n"
           "\t\t\t   vector component and used in another (default off)\n");
+   printf("\t-e\t\tFlag: Warn about a listen, sensor, timer, target or URL request whose event\n"
+          "\t\t\t   no state can receive (default off)\n");
    printf("\t-w\t\tFlag: Enable switch statements (default off)\n");
    printf("\t-z\t\tFlag: Enable lazy list syntax (default off)\n");
    printf("\t-G\t\tFlag: Enable god mode (default off)\n");
@@ -1129,6 +1132,12 @@ int main(int argc, const char **argv) {
                      warn_side_effects = false;
                      j++;
                   } else warn_side_effects = true;
+                  break;
+               case 'e':
+                  if (argv[i][j+1] == '-') {
+                     warn_missing_events = false;
+                     j++;
+                  } else warn_missing_events = true;
                   break;
                case 'w':
                   if (argv[i][j+1] == '-') {

@@ -61,7 +61,7 @@ desktop machine until it is known to be assertion-free.
 - *assertion marker*: a `$[E20024]`-style comment in a corpus file naming the
   diagnostic expected on that line; `-A` checks them.
 - *expected file*: `name.expected` next to a third-party `name.lsl` in the
-  corpus, the exact report of `lslint -m -s -#` on it. Third-party code stays
+  corpus, the exact report of `lslint -m -s -e -#` on it. Third-party code stays
   verbatim, so it cannot carry assertion markers.
 - *Mono / LSO*: the current and the legacy script engines of Second Life.
   `-m` (default) applies Mono rules, `-m-` LSO rules.

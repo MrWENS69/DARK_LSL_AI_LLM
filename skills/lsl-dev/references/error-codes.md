@@ -75,3 +75,5 @@ author meant.
 | E20023 | `W_UNINITIALIZED_VAR_IN_STR_KEY` | Initializing a global key or string using an uninitialized variable causes a runtime error when accessing it |
 | E20024 | `W_SIDE_EFFECT_IN_LOGICAL_OP` | X in the X operand of `X` always runs: LSL does not short-circuit && and ||, and the right operand is evaluated first. Use a nested if. |
 | E20025 | `W_SIBLING_WRITE_ORDER` | `X` is written in one of the X and used in another: LSL does not document their evaluation order. Move the write out of the expression. |
+| E20026 | `W_MISSING_EVENT_IN_STATE` | State `X` calls `X` (directly or through a function) but has no X event, and X are released on a state change: add the event to this state. |
+| E20027 | `W_MISSING_EVENT` | `X` is called but no state has a X event, so X: add the event or remove the call. |

@@ -81,6 +81,17 @@ exit codes. Both get builtins that match the live grid.
   rotation component and used in another, the writes made by the user
   functions it calls included: Linden Lab does not document the order those
   are evaluated in.
+- **New check `-e`** (warnings 20026 and 20027): a request whose answer is
+  an event the script cannot receive. A state that opens a listen or a
+  repeating sensor (directly or through a function) must have the `listen`,
+  `sensor` or `no_sensor` event itself, since a state change releases them;
+  a timer, a one-shot sensor, a URL or a target outlives a state change, so
+  one state with the event is enough. Left out on purpose: `llHTTPRequest`
+  and the dataserver requests (their events reach the other scripts of the
+  prim too), `llRequestPermissions` (a script may poll `llGetPermissions`)
+  and `llTakeControls` (taken to keep running in no-script areas). On the
+  real corpus it finds a listen and a timer the wiki examples never handle,
+  and nothing on AVsitter. `lslcheck` passes `-e` by default.
 - **`lslcheck --doc NAME`**: the reference of any function, event or
   constant without leaving the terminal: signature, what it does, each
   parameter, forced delay and energy, the wiki page. Generated from Linden
@@ -121,10 +132,10 @@ exit codes. Both get builtins that match the live grid.
   Lab publishes them in [secondlife/create](https://github.com/secondlife/create)
   (create.secondlife.com), unchanged below an attribution header.
   `import_examples.py` refreshes them from a pinned commit. lslint finds no
-  fault with 474 of them, in Mono and LSO with `-s`; the 16 others are real
+  fault with 472 of them, in Mono and LSO with `-s -e`; the 18 others are real
   mistakes in the published code (a missing `;`, `touch_start()` without its
-  parameter, an undeclared placeholder...), recorded in `.expected` files and
-  listed in the folder's README. `scripts/avsitter/` adds a large open-source
+  parameter, an undeclared placeholder, a listen without its event...),
+  recorded in `.expected` files and listed in the folder's README. `scripts/avsitter/` adds a large open-source
   product, [AVsitter](https://github.com/AVsitter/AVsitter) (38 scripts,
   about 14,000 lines, Mozilla Public License 2.0), copied byte for byte:
   no error, its warnings recorded in `.expected` files.
@@ -199,6 +210,7 @@ lslcheck --doc NAME... --notes    the same, with the introduction, caveats and n
   --lso             LSO rules instead of Mono
   -b FILE           alternate builtins.txt
   --no-side-effects disable the -s checks (side effects in && / ||, writes across siblings)
+  --no-missing-events disable the -e check (a request whose event no state can receive)
   --lslint PATH     the lslint binary (also: LSLINT environment variable)
   --no-download     never fetch the binary, nor check a cached one (also: LSLCHECK_NO_DOWNLOAD=1)
   -w -z -i -u -G -F forwarded to lslint (switch, lazy lists, ignore
@@ -268,7 +280,7 @@ script declares the diagnostics it expects with markers in comments,
 diagnostic. Each option has its own folder (`scripts/switch/`,
 `scripts/side_effects/`, ...) and its own line in `test.sh`. Third-party
 scripts are kept verbatim instead: one that lslint finds fault with comes
-with a `.expected` file, and `lslint -m -s -#` must print exactly that file.
+with a `.expected` file, and `lslint -m -s -e -#` must print exactly that file.
 `python -m unittest test_lslcheck test_lsltest test_update_builtins
 test_import_examples` covers the Python side; `test_lsltest` also runs every
 wiki example through lsltest (same verdict as lslint from its parser, a
@@ -314,6 +326,8 @@ broken reference is noticed.
 -s          Warn about calls, assignments, ++/-- and divisions in && / || operands,
             and about a variable written in one function argument, list element
             or vector component and used in another
+-e          Warn about a listen, sensor, timer, target or URL request whose event
+            no state can receive
 -w          Enable switch statements
 -z          Enable lazy list syntax
 -G          Enable god mode

@@ -2103,7 +2103,7 @@
     {
      "code": "float random_exponential(float mean_value)\n{\n    return -mean_value * llLog(llFrand(1.0));\n}\n\n// Example usage in timer:\ndefault\n{\n    state_entry()\n    {\n        float time_between_rain = random_exponential(7.0 * 24.0 * 60.0 * 60.0);\n        llSetTimerEvent(time_between_rain);\n    }\n}\n",
      "complete": true,
-     "lslint": "clean",
+     "lslint": "1 warning",
      "script": "llfrand_8"
     }
    ],
@@ -3504,7 +3504,7 @@
     {
      "code": "integer listen_handle;\n\ninit()\n{\n    key owner = llGetOwner();\n    llListenRemove(listen_handle);\n    // PUBLIC_CHANNEL has the integer value 0\n    listen_handle = llListen(PUBLIC_CHANNEL, \"\", owner, \"\");\n    llRequestPermissions(owner, PERMISSION_TRIGGER_ANIMATION);\n}\n\ndefault\n{\n    state_entry()\n    {\n        init();\n        //insert additional startup code here that doesn't need to run each rez/owner change\n        //for example, reading settings from a notecard\n    }\n\n    on_rez(integer start)\n    {\n        init();\n    }\n\n    changed(integer change)\n    {\n        if (change & CHANGED_OWNER)\n            init();\n    }\n\n    run_time_permissions(integer perm)\n    {//always use the run_time_permissions event with llRequestPermissions, never assume\n        if(perm & PERMISSION_TRIGGER_ANIMATION)\n        {\n            //setup your animation code here, start your timers, etc.\n            llOwnerSay(\"I have animation permissions\");\n        }\n    }\n}\n",
      "complete": true,
-     "lslint": "clean",
+     "lslint": "1 warning",
      "script": "llgetowner_3"
     },
     {
