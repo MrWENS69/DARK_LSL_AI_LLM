@@ -78,15 +78,17 @@ def _warn(message):
         print("::warning::" + " ".join(message.split()).replace("%", "%25"))
 
 
-def fetch(url):
+def fetch(url, limit=None):
+    """The body of url, at most limit bytes (default MAX_DOWNLOAD)."""
+    limit = MAX_DOWNLOAD if limit is None else limit
     headers = {"User-Agent": "lslint-update-builtins"}
     token = os.environ.get("GITHUB_TOKEN")
     if token and url.startswith("https://api.github.com/"):
         headers["Authorization"] = "Bearer " + token          # 5000 requests an hour instead of 60
     with _OPENER.open(urllib.request.Request(url, headers=headers), timeout=60) as resp:
-        data = resp.read(MAX_DOWNLOAD + 1)
-    if len(data) > MAX_DOWNLOAD:
-        raise ValueError("download over %d bytes: %s" % (MAX_DOWNLOAD, url))
+        data = resp.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError("download over %d bytes: %s" % (limit, url))
     return data
 
 
