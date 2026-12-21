@@ -229,7 +229,7 @@ and `lslint` for complete scripts only), and the report has
 POSIX (Linux, macOS): `flex`, `bison` and a C++ compiler, then
 
 ```sh
-make DEBUG= BUILD_VERSION_NUMBER=1.5.0
+make DEBUG= BUILD_VERSION_NUMBER=1.5.1
 sh test.sh
 ```
 
@@ -241,9 +241,9 @@ with the "Desktop development with C++" workload, unpack
 
 ```bat
 rem release build, lslint.exe in the repository root
-build_win64.cmd 1.5.0
+build_win64.cmd 1.5.1
 rem debuggable build (debug CRT, symbols)
-build_win64.cmd 1.5.0 debug
+build_win64.cmd 1.5.1 debug
 ```
 
 and run the tests from Git Bash with `sh test.sh`.
