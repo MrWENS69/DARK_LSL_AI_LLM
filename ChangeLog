@@ -1,3 +1,12 @@
+1.5.4: 2026-12-21
+	- NOTICE.md carries the licenses of the third-party material: the MIT notice
+	  of Linden Lab's lsl-definitions (the builtins compiled into lslint,
+	  builtins.txt, lsl_doc.json) and the CC BY-SA 3.0 / CC0 1.0 attribution of
+	  the Second Life Wiki content (lsl_examples.json). The package and every
+	  release zip ship it, and the license field of the package names them
+	- a workflow (wiki.yml) publishes pages to the GitHub wiki on demand
+	- the lslint binary is the same as 1.5.3
+
 1.5.3: 2026-12-21
 	- lslint -e: a request whose answer is an event the script cannot receive.
 	  A state that opens a listen or a repeating sensor needs the listen or
