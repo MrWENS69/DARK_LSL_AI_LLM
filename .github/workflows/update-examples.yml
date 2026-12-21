@@ -1,0 +1,134 @@
+name: Update examples
+
+# Every Monday: refresh the third-party corpus from the current code of its
+# sources (scripts/wiki_examples/ and lsltest/data/lsl_examples.json from
+# secondlife/create, scripts/avsitter/ from AVsitter), rebuild lslint, record
+# the reports of the scripts lslint finds fault with, run the tests, and open
+# a pull request when an example changed. A new upstream commit that only
+# changes the commit, date or copyright year written in the files is not a
+# change. The .expected files in the pull request are what lslint says about
+# the new code: read them. The pull request says how test.sh and the lsltest
+# sweep went, so a failure is reported there instead of hiding the update.
+# A new pull request closes the older ones it supersedes. Nothing is pushed
+# to the default branch without review.
+
+on:
+  schedule:
+    - cron: "41 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-examples          # a manual run never races the scheduled one
+
+env:
+  PATHS: scripts/wiki_examples scripts/avsitter lsltest/data/lsl_examples.json
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+      tests: ${{ steps.tests.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install flex and bison
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flex bison
+      - name: Build lslint (the .expected files record its reports)
+        run: make DEBUG= BUILD_VERSION_NUMBER=examples-check
+      - name: Import both sources at their default branch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}      # api.github.com rate limit
+        run: |
+          python3 import_examples.py --ref main
+          python3 import_examples.py --source avsitter --ref master
+      - name: Detect changes (ignoring the commit, date and copyright year written in the files)
+        id: diff
+        run: |
+          # -I drops a hunk only when all its lines match; new files are untracked, so they are listed apart
+          if git diff --quiet \
+               -I'^// Imported by import_examples\.py from ' -I'^// Copyright 2007-[0-9]+ Linden Research' \
+               -I'^Commit: ' -I'^Date: ' -I'^ *"(commit|date|copyright|attribution)": ' \
+               -- $PATHS \
+             && [ -z "$(git ls-files --others --exclude-standard -- $PATHS)" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Test with the new examples
+        id: tests
+        if: steps.diff.outputs.changed == 'true'
+        continue-on-error: true                  # reported in the pull request, not hidden by its absence
+        run: |
+          sh test.sh
+          python3 -m unittest test_lsltest test_import_examples
+      - name: Pack the corpus
+        if: steps.diff.outputs.changed == 'true'
+        run: tar -czf examples.tar.gz $PATHS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.diff.outputs.changed == 'true'
+        with:
+          name: examples
+          path: examples.tar.gz
+
+  pull-request:
+    needs: refresh
+    if: needs.refresh.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write          # gh workflow run ci.yml on the branch
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: examples
+      - name: Commit on a branch and open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTS: ${{ needs.refresh.outputs.tests }}
+        run: |
+          # the archive is the whole new state of the folders: removed examples go away too
+          rm -rf scripts/wiki_examples scripts/avsitter
+          tar -xzf examples.tar.gz
+          rm examples.tar.gz
+          wiki=$(sed -n 's/^Commit: \(.\{12\}\).*/\1/p' scripts/wiki_examples/SOURCE.txt)
+          avsitter=$(sed -n 's/^Commit: \(.\{12\}\).*/\1/p' scripts/avsitter/SOURCE.txt)
+          branch="examples/${wiki}-${avsitter}"
+          if [ -n "$(gh pr list --head "$branch" --state all --json number --jq '.[].number')" ]; then
+            echo "a pull request for $branch is open or was closed: nothing to do"
+            exit 0
+          fi
+          # only the bot's single commit is closed: a branch someone pushed a fix on is left alone
+          olds=$(gh pr list --base "${GITHUB_REF_NAME}" --state open --limit 30 --json number,headRefName,isCrossRepository,commits \
+            --jq '.[] | select(.isCrossRepository == false and (.headRefName | test("^examples/")) and (.commits | length) == 1) | .number')
+          git push origin --delete "$branch" 2>/dev/null || true   # a branch left by a run that failed before its PR
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add -A $PATHS
+          git commit -m "examples: sync with secondlife/create ${wiki} and AVsitter ${avsitter}"
+          git push origin "$branch"
+          if [ "$TESTS" = "success" ]; then
+            tests="test.sh and the lsltest sweep passed on Linux before this pull request was opened."
+          else
+            tests="test.sh or the lsltest sweep FAILED on the run that opened this pull request: see its log. A new example may need a known-failure entry in test_lsltest.py, or lsltest a fix."
+          fi
+          url=$(gh pr create --base "${GITHUB_REF_NAME}" --head "$branch" \
+            --title "examples: sync with secondlife/create ${wiki} and AVsitter ${avsitter}" \
+            --body "Automated refresh of the third-party corpus (scripts/wiki_examples/, lsltest/data/lsl_examples.json, scripts/avsitter/) by import_examples.py. Read the .expected files: they are what lslint says about the new code. ${tests} The CI run on this branch is dispatched by the workflow, since a pull request opened by GITHUB_TOKEN triggers none by itself.")
+          # a pull request opened with GITHUB_TOKEN triggers no workflow: start CI on the branch by hand
+          gh workflow run ci.yml --ref "$branch" || echo "::warning::could not dispatch ci.yml on $branch, run it by hand"
+          for old in $olds; do
+            gh pr close "$old" --delete-branch --comment "Superseded by $url." ||
+              echo "::warning::could not close #$old or delete its branch, check it by hand"
+          done
