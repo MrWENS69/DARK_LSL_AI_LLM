@@ -1,3 +1,17 @@
+1.6.0: 2026-12-23
+	- each platform is published as soon as it is built: Linux, Windows and
+	  macOS no longer wait for each other (GitHub's macOS runners kept 1.5.5
+	  from being published and 1.5.6 without its macOS zips). The notes name
+	  the platforms still being built, and SHA256SUMS.txt always lists every
+	  zip on the release. Until its zip is there, lslcheck on a platform keeps
+	  the binary it has
+	- 1.5.6 is published for Linux and Windows only; 1.6.0 carries its changes
+	  and those of 1.5.5: the Apache License 2.0 with LICENSE in every zip, the
+	  Homebrew and Scoop install commands, the bug report form, the Dependabot
+	  auto-merge, and the sync pull requests opened by a dedicated GitHub App
+	  and merged automatically when safe
+	- the lslint binary is the same as 1.5.4
+
 1.5.6: 2026-12-23
 	- 1.5.5 was tagged but never published (its macOS builds found no GitHub
 	  runner), so this release carries its changes, the next five items
