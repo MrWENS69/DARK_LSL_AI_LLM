@@ -14,8 +14,9 @@ what is needed to make `lslint` the reference checker for **AI coding
 assistants** and for the people, beginners or experts, who build Second Life
 content with them.
 
-LLM-oriented development by **Wens Darkheart / Dark Creations**. Code is public
-domain like upstream, see the License section.
+LLM-oriented development by **Wens Darkheart / Dark Creations**. Licensed under
+the Apache License 2.0 (earlier upstream code is public domain), see the License
+section.
 
 ## Why this fork
 
@@ -415,8 +416,9 @@ One Song, Otacon Falcone, Shokra Patel.
 
 ## License
 
-All code is public domain unless otherwise noted; the `LICENSE` file carries
-the Unlicense dedication. LSL scripts in `scripts/`
+This repository's code is licensed under the Apache License, Version 2.0 (see
+`LICENSE`); earlier upstream code from `Makopo/lslint` and `pclewis/lslint` was
+originally released into the public domain. LSL scripts in `scripts/`
 are from various sources and the property of their respective owners. The
 scripts of `scripts/wiki_examples/` and the code in `lsltest/data/lsl_examples.json`
 are content adapted from the Second Life Wiki, copyright Linden Research,

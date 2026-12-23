@@ -8,7 +8,7 @@ maintained product rather than on short examples.
 
 ## License
 
-These files are **not** under the Unlicense of the rest of the repository.
+These files are **not** under the Apache-2.0 license of the rest of the repository.
 They are subject to the terms of the
 [Mozilla Public License, v. 2.0](https://mozilla.org/MPL/2.0/), copyright
 the AVsitter Contributors; the notice is at the top of every script and the

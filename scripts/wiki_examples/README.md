@@ -18,7 +18,7 @@ print them.
 
 ## License
 
-These files are **not** under the Unlicense of the rest of the repository.
+These files are **not** under the Apache-2.0 license of the rest of the repository.
 
 Each script's header names its page on create.secondlife.com and on the
 wiki. Pages derived from the Second Life Wiki carry its license: content
