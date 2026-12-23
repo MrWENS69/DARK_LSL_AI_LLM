@@ -98,7 +98,7 @@ jobs:
       - run: sh test.sh
       - run: |
           mkdir -p dist
-          zip -j "dist/lslint_${TAG}_linux64.zip" lslint builtins_version.txt lslcheck.py NOTICE.md
+          zip -j "dist/lslint_${TAG}_linux64.zip" lslint builtins_version.txt lslcheck.py NOTICE.md LICENSE
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-linux64
@@ -130,7 +130,7 @@ jobs:
       - run: sh test.sh
       - run: |
           mkdir -p dist
-          zip -j "dist/lslint_${TAG}_${{ matrix.suffix }}.zip" lslint builtins_version.txt lslcheck.py NOTICE.md
+          zip -j "dist/lslint_${TAG}_${{ matrix.suffix }}.zip" lslint builtins_version.txt lslcheck.py NOTICE.md LICENSE
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-${{ matrix.suffix }}
@@ -165,7 +165,7 @@ jobs:
       - shell: bash
         run: |
           mkdir -p dist
-          7z a "dist/lslint_${TAG}_win64.zip" lslint.exe builtins_version.txt lslcheck.py NOTICE.md
+          7z a "dist/lslint_${TAG}_win64.zip" lslint.exe builtins_version.txt lslcheck.py NOTICE.md LICENSE
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-win64
