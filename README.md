@@ -434,7 +434,7 @@ scripts of `scripts/avsitter/` are subject to the Mozilla Public License
 `lsltest/data/lsl_doc.json` and the builtins compiled into `lslint` are derived
 from Linden Lab's lsl-definitions (MIT license). `NOTICE.md` carries the
 notices of this third-party material; the package and every release zip ship
-it.
+it, together with `LICENSE`.
 
 **Warning** (from upstream, still true): `lslint` faithfully reproduces the
 quirks of the LSL compiler circa 2006, with constants as lexer tokens, events
