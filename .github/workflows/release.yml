@@ -12,11 +12,14 @@ name: Release
 # Windows binaries and publishes a GitHub release named after the tag, whose
 # notes are the ChangeLog entry of the version followed by the list GitHub
 # generates, with the binaries and SHA256SUMS.txt. lslcheck.py downloads these
-# assets. GitHub's hosted macOS runners can keep a job queued for hours, so the
-# release is published as soon as the Linux and Windows zips are built, and
-# publish-macos attaches the macOS zips when they are, with a SHA256SUMS.txt
-# that lists all four. Meanwhile lslcheck on macOS keeps its cached binary; a
-# cancelled macOS job is re-run on its own and publish-macos follows it.
+# assets. No platform waits for another (GitHub's hosted macOS runners can
+# keep a job queued for hours): publish-linux, publish-windows and
+# publish-macos each run .github/publish-release.sh right after their build,
+# which creates the release if needed, attaches the zips, and rewrites
+# SHA256SUMS.txt from every zip on the release and the notes with the
+# platforms still being built. Until its zip is there, lslcheck on a platform
+# keeps its cached binary. A cancelled build is re-run on its own, and its
+# publish job follows it.
 
 on:
   push:
@@ -175,77 +178,77 @@ jobs:
           name: dist-win64
           path: dist/*.zip
 
-  publish:
-    needs: [tag, linux, windows]       # not macos: publish-macos attaches its zips when they are built
+  publish-linux:
+    needs: [tag, linux]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: write
-    env:
-      TAG: ${{ needs.tag.outputs.name }}
+    concurrency:
+      group: release-publish-linux-${{ needs.tag.outputs.name }}   # a re-run never races the first try of the same platform
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.tag.outputs.name }}
           persist-credentials: false
-      - name: Release notes from the ChangeLog entry of the version
-        run: |
-          {
-            echo "> The macOS zips (Apple Silicon and Intel) are attached as soon as GitHub's macOS runners have built them, and SHA256SUMS.txt then lists them too. Until then, lslcheck on macOS keeps the binary it has."
-            echo
-            sh .github/release-notes.sh "${TAG#v}"
-          } > release-notes.md
-          cat release-notes.md
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
-          pattern: dist-*
+          pattern: dist-linux64
           merge-multiple: true
-      - name: Checksums (lslcheck.py refuses a binary that does not match)
-        run: |
-          cd dist
-          sha256sum *.zip > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-      - uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+      - name: Attach the zips, rewrite SHA256SUMS.txt and the notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.tag.outputs.name }}
+        run: bash .github/publish-release.sh dist
+
+  publish-windows:
+    needs: [tag, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    concurrency:
+      group: release-publish-windows-${{ needs.tag.outputs.name }}   # a re-run never races the first try of the same platform
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          tag_name: ${{ needs.tag.outputs.name }}
-          body_path: release-notes.md
-          files: |
-            dist/*.zip
-            dist/SHA256SUMS.txt
-          generate_release_notes: true      # appended after the notes
+          ref: ${{ needs.tag.outputs.name }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          pattern: dist-win64
+          merge-multiple: true
+      - name: Attach the zips, rewrite SHA256SUMS.txt and the notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.tag.outputs.name }}
+        run: bash .github/publish-release.sh dist
 
   publish-macos:
-    needs: [tag, macos, publish]
+    needs: [tag, macos]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: write
-    env:
-      TAG: ${{ needs.tag.outputs.name }}
+    concurrency:
+      group: release-publish-macos-${{ needs.tag.outputs.name }}   # a re-run never races the first try of the same platform
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.tag.outputs.name }}
           persist-credentials: false
-      - name: Release notes from the ChangeLog entry of the version (the macOS zips are there now)
-        run: sh .github/release-notes.sh "${TAG#v}" > release-notes.md && cat release-notes.md
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
-          pattern: dist-*
+          pattern: dist-macos-*
           merge-multiple: true
-      - name: Checksums of all four zips
-        run: |
-          cd dist
-          [ "$(ls *.zip | wc -l)" -eq 4 ] || { echo "::error::expected 4 zips, found: $(ls *.zip)"; exit 1; }
-          sha256sum *.zip > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-      - uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
-        with:
-          tag_name: ${{ needs.tag.outputs.name }}
-          body_path: release-notes.md
-          files: |
-            dist/*macos*.zip
-            dist/SHA256SUMS.txt
-          generate_release_notes: true      # appended after the notes
+      - name: Attach the zips, rewrite SHA256SUMS.txt and the notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.tag.outputs.name }}
+        run: bash .github/publish-release.sh dist

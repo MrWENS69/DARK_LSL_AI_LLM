@@ -24,7 +24,7 @@ personal data, credentials, or anything that belongs to a private project.
 | `test.sh` | Runs the corpus with `-A` assertion checking; a script with a `.expected` file must produce exactly that report instead. |
 | `skills/lsl-dev/` | Installable skill for Claude Code, readable by any assistant. `references/` holds the LSL facts and the error code table. |
 | `gen_error_codes.py` | Regenerates `skills/lsl-dev/references/error-codes.md` from the logger tables. |
-| `.github/workflows/` | CI on Linux, macOS and Windows, plus the Python side on Python 3.8; daily builtins and reference refresh (opens a pull request, closes the ones it supersedes); weekly refresh of the third-party corpus (`update-examples.yml`, same pattern, only when an example changed); both open their pull requests with the token of the sync GitHub App, label the safe ones `automerge`, and `sync-automerge.yml` has `github-actions[bot]` approve and merge those once CI is green; Dependabot updates of the pinned actions merged by `dependabot-auto-merge.yml`; releases when a version bump reaches master (`release.yml`, notes from `.github/release-notes.sh`); pages pushed to the GitHub wiki on demand (`wiki.yml`). |
+| `.github/workflows/` | CI on Linux, macOS and Windows, plus the Python side on Python 3.8; daily builtins and reference refresh (opens a pull request, closes the ones it supersedes); weekly refresh of the third-party corpus (`update-examples.yml`, same pattern, only when an example changed); both open their pull requests with the token of the sync GitHub App, label the safe ones `automerge`, and `sync-automerge.yml` has `github-actions[bot]` approve and merge those once CI is green; Dependabot updates of the pinned actions merged by `dependabot-auto-merge.yml`; releases when a version bump reaches master (`release.yml`, notes from `.github/release-notes.sh`, each platform published as soon as it is built by `.github/publish-release.sh`); pages pushed to the GitHub wiki on demand (`wiki.yml`). |
 
 ## Build and test
 
@@ -144,15 +144,17 @@ before merging.
   and Intel) and Windows binaries, publishes `SHA256SUMS.txt` and attaches
   everything to a GitHub release whose notes are the `ChangeLog` entry
   (`.github/release-notes.sh`) and the generated list of pull requests. The
-  release goes out as soon as the Linux and Windows zips are built; the macOS
-  zips, whose hosted runners can be queued for hours, are attached by
-  `publish-macos` when they are built, with a `SHA256SUMS.txt` listing all
-  four (re-run a cancelled macOS job, `publish-macos` follows). A tag
+  platforms never wait for each other (hosted macOS runners can be queued for
+  hours): `publish-linux`, `publish-windows` and `publish-macos` each run
+  `.github/publish-release.sh` right after their build, which creates the
+  release if needed, attaches the zips and rewrites `SHA256SUMS.txt` from
+  every zip on the release, repeating while another platform's zips arrive.
+  Re-run a cancelled build on its own; its publish job follows. A tag
   pushed by hand works too. `lslcheck.py` downloads from there, so the asset
   names (`lslint_<tag>_<platform>.zip`) are a contract.
-- Numbering and rhythm: the releases after v1.5.0 are patch releases
-  (v1.5.1, v1.5.2...), one at the end of a series of work, not one per pull
-  request, unless the owner decides otherwise. A release commit sets
+- Numbering and rhythm: patch releases (v1.6.1, v1.6.2...), one at the end
+  of a series of work, not one per pull request; the owner decides when the
+  minor or major number changes. A release commit sets
   `lsltest/_version.py`, adds the `ChangeLog` entry (the release notes) and
   updates the version examples of `README.md` and `build_win64.cmd`.
 - Delete a branch once its pull request is merged.
