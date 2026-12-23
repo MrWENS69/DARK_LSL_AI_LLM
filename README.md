@@ -161,8 +161,8 @@ exit codes. Both get builtins that match the live grid.
   merges them once CI is green, while the others wait for a person; release
   binaries for the four platforms as soon as a release pull request (a new
   version in `lsltest/_version.py`) reaches master: the workflow tags it and
-  publishes, with the ChangeLog entry as release notes (Linux and Windows at
-  once, macOS as soon as GitHub's macOS runners have built it). The upstream CircleCI
+  publishes, with the ChangeLog entry as release notes, each platform as soon
+  as it is built (none waits for GitHub's macOS runners). The upstream CircleCI
   configuration is removed. A workflow publishes pages to the GitHub wiki
   on demand (`wiki.yml`).
 - **Knowledge for assistants**: `skills/lsl-dev/` is a ready-to-install
