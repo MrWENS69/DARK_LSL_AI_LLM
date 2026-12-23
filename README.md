@@ -189,14 +189,14 @@ Or install the prebuilt `lslint` binary with a package manager:
 - **macOS and Linux (Homebrew)**:
 
 ```sh
-brew install MrWENS69/tap/lslint
+brew install MrWENS69/tap/lslint-llm
 ```
 
 - **Windows (Scoop)**:
 
 ```powershell
 scoop bucket add mrwens69 https://github.com/MrWENS69/scoop-bucket
-scoop install mrwens69/lslint
+scoop install mrwens69/lslint-llm
 ```
 
 From a clone:
