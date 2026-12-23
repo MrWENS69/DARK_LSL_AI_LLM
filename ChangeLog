@@ -1,3 +1,25 @@
+1.5.6: 2026-12-23
+	- 1.5.5 was tagged but never published (its macOS builds found no GitHub
+	  runner), so this release carries its changes, the next five items
+	- the code is licensed under the Apache License, Version 2.0 (it was public
+	  domain under the Unlicense; the upstream code from Makopo/lslint and
+	  pclewis/lslint was released into the public domain). The third-party
+	  material keeps its license (NOTICE.md). Every release zip ships LICENSE
+	  next to NOTICE.md
+	- README: install with Homebrew (brew install MrWENS69/tap/lslint-llm) or
+	  Scoop (scoop install mrwens69/lslint-llm), as alternatives to uvx
+	- bug report form for issues; ideas and questions go to Discussions
+	- Dependabot updates of the pinned actions are merged automatically once CI
+	  passes
+	- the daily builtins sync and the weekly examples sync open their pull
+	  requests as a dedicated GitHub App; the safe ones are labelled automerge
+	  and merged by sync-automerge.yml once CI is green
+	- a release is published as soon as its Linux and Windows zips are built;
+	  the macOS zips are attached when GitHub's macOS runners have built them,
+	  with a SHA256SUMS.txt listing all four. Meanwhile lslcheck on macOS keeps
+	  its cached binary
+	- the lslint binary is the same as 1.5.4
+
 1.5.5: 2026-12-23
 	- the code of this repository is now licensed under the Apache License,
 	  Version 2.0 (it was public domain under the Unlicense); the upstream code
