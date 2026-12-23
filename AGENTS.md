@@ -143,7 +143,11 @@ before merging.
   workflow tags `vX.Y.Z` on that commit, builds Linux, macOS (Apple Silicon
   and Intel) and Windows binaries, publishes `SHA256SUMS.txt` and attaches
   everything to a GitHub release whose notes are the `ChangeLog` entry
-  (`.github/release-notes.sh`) and the generated list of pull requests. A tag
+  (`.github/release-notes.sh`) and the generated list of pull requests. The
+  release goes out as soon as the Linux and Windows zips are built; the macOS
+  zips, whose hosted runners can be queued for hours, are attached by
+  `publish-macos` when they are built, with a `SHA256SUMS.txt` listing all
+  four (re-run a cancelled macOS job, `publish-macos` follows). A tag
   pushed by hand works too. `lslcheck.py` downloads from there, so the asset
   names (`lslint_<tag>_<platform>.zip`) are a contract.
 - Numbering and rhythm: the releases after v1.5.0 are patch releases

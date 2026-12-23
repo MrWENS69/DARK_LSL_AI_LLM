@@ -9,10 +9,14 @@ name: Release
 #   this workflow could tag it.
 # A tag pushed with GITHUB_TOKEN starts no workflow, so the run that tags is
 # the run that publishes. It builds Linux, macOS (Apple Silicon and Intel) and
-# Windows binaries, publishes SHA256SUMS.txt and attaches everything to a
-# GitHub release named after the tag, whose notes are the ChangeLog entry of
-# the version followed by the list GitHub generates. lslcheck.py downloads
-# these assets.
+# Windows binaries and publishes a GitHub release named after the tag, whose
+# notes are the ChangeLog entry of the version followed by the list GitHub
+# generates, with the binaries and SHA256SUMS.txt. lslcheck.py downloads these
+# assets. GitHub's hosted macOS runners can keep a job queued for hours, so the
+# release is published as soon as the Linux and Windows zips are built, and
+# publish-macos attaches the macOS zips when they are, with a SHA256SUMS.txt
+# that lists all four. Meanwhile lslcheck on macOS keeps its cached binary; a
+# cancelled macOS job is re-run on its own and publish-macos follows it.
 
 on:
   push:
@@ -172,7 +176,7 @@ jobs:
           path: dist/*.zip
 
   publish:
-    needs: [tag, linux, macos, windows]
+    needs: [tag, linux, windows]       # not macos: publish-macos attaches its zips when they are built
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -185,10 +189,17 @@ jobs:
           ref: ${{ needs.tag.outputs.name }}
           persist-credentials: false
       - name: Release notes from the ChangeLog entry of the version
-        run: sh .github/release-notes.sh "${TAG#v}" > release-notes.md && cat release-notes.md
+        run: |
+          {
+            echo "> The macOS zips (Apple Silicon and Intel) are attached as soon as GitHub's macOS runners have built them, and SHA256SUMS.txt then lists them too. Until then, lslcheck on macOS keeps the binary it has."
+            echo
+            sh .github/release-notes.sh "${TAG#v}"
+          } > release-notes.md
+          cat release-notes.md
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
+          pattern: dist-*
           merge-multiple: true
       - name: Checksums (lslcheck.py refuses a binary that does not match)
         run: |
@@ -201,5 +212,40 @@ jobs:
           body_path: release-notes.md
           files: |
             dist/*.zip
+            dist/SHA256SUMS.txt
+          generate_release_notes: true      # appended after the notes
+
+  publish-macos:
+    needs: [tag, macos, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.tag.outputs.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.tag.outputs.name }}
+          persist-credentials: false
+      - name: Release notes from the ChangeLog entry of the version (the macOS zips are there now)
+        run: sh .github/release-notes.sh "${TAG#v}" > release-notes.md && cat release-notes.md
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          pattern: dist-*
+          merge-multiple: true
+      - name: Checksums of all four zips
+        run: |
+          cd dist
+          [ "$(ls *.zip | wc -l)" -eq 4 ] || { echo "::error::expected 4 zips, found: $(ls *.zip)"; exit 1; }
+          sha256sum *.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        with:
+          tag_name: ${{ needs.tag.outputs.name }}
+          body_path: release-notes.md
+          files: |
+            dist/*macos*.zip
             dist/SHA256SUMS.txt
           generate_release_notes: true      # appended after the notes
