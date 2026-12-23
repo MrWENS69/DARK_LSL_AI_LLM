@@ -1,3 +1,21 @@
+1.5.5: 2026-12-23
+	- the code of this repository is now licensed under the Apache License,
+	  Version 2.0 (it was public domain under the Unlicense); the upstream code
+	  from Makopo/lslint and pclewis/lslint was released into the public domain.
+	  The third-party material keeps its license (NOTICE.md). Every release zip
+	  now ships LICENSE next to NOTICE.md
+	- README: install with Homebrew (brew install MrWENS69/tap/lslint-llm) or
+	  Scoop (scoop install mrwens69/lslint-llm), as alternatives to uvx
+	- bug report form for issues; ideas and questions go to Discussions
+	- Dependabot updates of the pinned actions are approved and merged
+	  automatically once CI passes
+	- the daily builtins sync and the weekly examples sync open their pull
+	  requests as a dedicated GitHub App, so CI runs on them; the safe ones
+	  (tests green, reference rebuilt, no new or changed lslint report on the
+	  examples) are labelled automerge and sync-automerge.yml approves and
+	  merges them once CI is green, the others wait for a person
+	- the lslint binary is the same as 1.5.4
+
 1.5.4: 2026-12-21
 	- NOTICE.md carries the licenses of the third-party material: the MIT notice
 	  of Linden Lab's lsl-definitions (the builtins compiled into lslint,
