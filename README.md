@@ -182,8 +182,8 @@ uvx --from git+https://github.com/MrWENS69/DARK_LSL_AI_LLM lslcheck script.lsl
 published for your platform (Windows x64, Linux x64, macOS Intel and Apple
 Silicon) from the latest release, verifies its SHA-256 and caches it. At
 most once a day it looks for a new release and replaces the cached binary
-when there is one. No Visual C++ runtime, no Homebrew, nothing to install by
-hand.
+when there is one. With `uvx`, no Visual C++ runtime, package manager, or manual setup is required
+(Homebrew and Scoop are optional alternatives below).
 
 Or install the prebuilt `lslint` binary with a package manager:
 
