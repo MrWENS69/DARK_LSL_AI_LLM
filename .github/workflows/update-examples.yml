@@ -10,8 +10,11 @@ name: Update examples
 # the new code: read them. The pull request says how test.sh and the lsltest
 # sweep went, so a failure is reported there instead of hiding the update.
 # A new pull request closes the older ones it supersedes. The sync GitHub App
-# (mrwens69-sync-bot) opens it, so CI runs on it like on any pull request.
-# Nothing is pushed to the default branch without review.
+# (mrwens69-sync-bot) opens it, so CI runs on it like on any pull request. It
+# is labelled automerge when the tests passed and no .expected file was added
+# or changed: then sync-automerge.yml approves and merges it once CI is green.
+# A new or changed report of lslint on real-world code waits for a person, who
+# reads it. Nothing reaches the default branch without a pull request.
 
 on:
   schedule:
@@ -33,6 +36,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       changed: ${{ steps.diff.outputs.changed }}
+      reports: ${{ steps.diff.outputs.reports }}     # .expected files added or changed, for a person to read
       tests: ${{ steps.tests.outcome }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -63,6 +67,9 @@ jobs:
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
+          # a report of lslint added or changed on real-world code (a removed one only means the example went away)
+          reports=$(git status --porcelain --untracked-files=all -- $PATHS | awk '$1 != "D" && $2 ~ /\.expected$/ { print $2 }' | xargs -r -n1 basename | tr '\n' ' ')
+          echo "reports=${reports% }" >> "$GITHUB_OUTPUT"
       - name: Test with the new examples
         id: tests
         if: steps.diff.outputs.changed == 'true'
@@ -106,6 +113,7 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
           TESTS: ${{ needs.refresh.outputs.tests }}
+          REPORTS: ${{ needs.refresh.outputs.reports }}
         run: |
           # the archive is the whole new state of the folders: removed examples go away too
           rm -rf scripts/wiki_examples scripts/avsitter
@@ -122,7 +130,7 @@ jobs:
           olds=$(gh pr list --base "${GITHUB_REF_NAME}" --state open --limit 30 --json number,headRefName,isCrossRepository,commits \
             --jq '.[] | select(.isCrossRepository == false and (.headRefName | test("^examples/")) and (.commits | length) == 1) | .number')
           git push origin --delete "$branch" 2>/dev/null || true   # a branch left by a run that failed before its PR
-          # the commit is attributed to the App's bot account
+          # the commit is attributed to the App's bot account, which sync-automerge.yml checks
           bot="${APP_SLUG}[bot]"
           git config user.name "$bot"
           git config user.email "$(gh api "/users/${bot}" --jq .id)+${bot}@users.noreply.github.com"
@@ -130,14 +138,19 @@ jobs:
           git add -A $PATHS
           git commit -m "examples: sync with secondlife/create ${wiki} and AVsitter ${avsitter}"
           git push origin "$branch"
-          if [ "$TESTS" = "success" ]; then
-            verdict="test.sh and the lsltest sweep passed on Linux before this pull request was opened."
+          label=()
+          if [ "$TESTS" != "success" ]; then
+            verdict="test.sh or the lsltest sweep FAILED on the run that opened this pull request: see its log. A new example may need a known-failure entry in test_lsltest.py, or lsltest a fix. Not labelled automerge."
+          elif [ -n "$REPORTS" ]; then
+            verdict="test.sh and the lsltest sweep passed on Linux before this pull request was opened. Not labelled automerge: lslint's report is new or changed for ${REPORTS}; read it, then merge."
           else
-            verdict="test.sh or the lsltest sweep FAILED on the run that opened this pull request: see its log. A new example may need a known-failure entry in test_lsltest.py, or lsltest a fix."
+            verdict="test.sh and the lsltest sweep passed on Linux before this pull request was opened, and no report of lslint is new or changed. Labelled automerge: sync-automerge.yml approves and merges it once CI is green."
+            label=(--label automerge)
           fi
           url=$(gh pr create --base "${GITHUB_REF_NAME}" --head "$branch" \
             --title "examples: sync with secondlife/create ${wiki} and AVsitter ${avsitter}" \
-            --body "Automated refresh of the third-party corpus (scripts/wiki_examples/, lsltest/data/lsl_examples.json, scripts/avsitter/) by import_examples.py. Read the .expected files: they are what lslint says about the new code. ${verdict}")
+            --body "Automated refresh of the third-party corpus (scripts/wiki_examples/, lsltest/data/lsl_examples.json, scripts/avsitter/) by import_examples.py. The .expected files are what lslint says about the new code. ${verdict}" \
+            "${label[@]}")
           for old in $olds; do
             gh pr close "$old" --delete-branch --comment "Superseded by $url." ||
               echo "::warning::could not close #$old or delete its branch, check it by hand"
