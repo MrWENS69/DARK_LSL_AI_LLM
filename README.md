@@ -184,6 +184,21 @@ most once a day it looks for a new release and replaces the cached binary
 when there is one. No Visual C++ runtime, no Homebrew, nothing to install by
 hand.
 
+Or install the prebuilt `lslint` binary with a package manager:
+
+- **macOS and Linux (Homebrew)**:
+
+```sh
+brew install MrWENS69/tap/lslint
+```
+
+- **Windows (Scoop)**:
+
+```powershell
+scoop bucket add mrwens69 https://github.com/MrWENS69/scoop-bucket
+scoop install mrwens69/lslint
+```
+
 From a clone:
 
 ```sh
