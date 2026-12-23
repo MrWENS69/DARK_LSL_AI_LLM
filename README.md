@@ -14,8 +14,9 @@ what is needed to make `lslint` the reference checker for **AI coding
 assistants** and for the people, beginners or experts, who build Second Life
 content with them.
 
-LLM-oriented development by **Wens Darkheart / Dark Creations**. Code is public
-domain like upstream, see the License section.
+LLM-oriented development by **Wens Darkheart / Dark Creations**. Licensed under
+the Apache License 2.0 (earlier upstream code is public domain), see the License
+section.
 
 ## Why this fork
 
@@ -181,8 +182,8 @@ uvx --from git+https://github.com/MrWENS69/DARK_LSL_AI_LLM lslcheck script.lsl
 published for your platform (Windows x64, Linux x64, macOS Intel and Apple
 Silicon) from the latest release, verifies its SHA-256 and caches it. At
 most once a day it looks for a new release and replaces the cached binary
-when there is one. No Visual C++ runtime, no Homebrew, nothing to install by
-hand.
+when there is one. With `uvx`, no Visual C++ runtime, package manager, or manual setup is required
+(Homebrew and Scoop are optional alternatives below).
 
 Or install the prebuilt `lslint` binary with a package manager:
 
@@ -415,8 +416,9 @@ One Song, Otacon Falcone, Shokra Patel.
 
 ## License
 
-All code is public domain unless otherwise noted; the `LICENSE` file carries
-the Unlicense dedication. LSL scripts in `scripts/`
+This repository's code is licensed under the Apache License, Version 2.0 (see
+`LICENSE`); earlier upstream code from `Makopo/lslint` and `pclewis/lslint` was
+originally released into the public domain. LSL scripts in `scripts/`
 are from various sources and the property of their respective owners. The
 scripts of `scripts/wiki_examples/` and the code in `lsltest/data/lsl_examples.json`
 are content adapted from the Second Life Wiki, copyright Linden Research,

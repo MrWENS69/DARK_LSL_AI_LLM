@@ -1,6 +1,8 @@
 # Third-party notices
 
-The code of this repository is public domain (the Unlicense, see `LICENSE`).
+The code of this repository is licensed under the Apache License, Version 2.0
+(see `LICENSE`). Earlier upstream code from Makopo/lslint and pclewis/lslint
+was originally released into the public domain.
 The material listed here is not: it keeps the license of its source. The
 package (`lslcheck`, `lsltest`) and the release zips carry the first two
 sections; the third only concerns the test corpus.
