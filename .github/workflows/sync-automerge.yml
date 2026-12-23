@@ -1,0 +1,89 @@
+name: Sync auto-merge
+
+# Merges the safe sync pull requests without anyone clicking. update-builtins.yml
+# and update-examples.yml open them with the token of the sync GitHub App
+# (mrwens69-sync-bot) and label them automerge when the sync is safe; here
+# github-actions[bot] approves and merges them, so the one approval that
+# protect-master requires comes from another identity than the author's.
+#
+# Runs when CI completes successfully on a builtins/ or examples/ branch of
+# this repository, and merges only when all of these hold:
+# - the pull request is open, targets the default branch, comes from this
+#   repository, was opened by mrwens69-sync-bot[bot] and is labelled automerge;
+# - it has exactly one commit, attributed to the bot, and its head is the
+#   commit that CI tested;
+# - every CI job on that commit succeeded and no other check failed;
+# - the branch is up to date with the default branch (protect-master's strict
+#   status checks).
+# Otherwise it says why in a notice and leaves the pull request alone. It never
+# checks out or runs the code of the pull request.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: sync-automerge-${{ github.event.workflow_run.head_branch }}
+
+jobs:
+  merge:
+    name: Approve and merge a safe sync pull request
+    if: >-
+      github.repository == 'MrWENS69/DARK_LSL_AI_LLM' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (startsWith(github.event.workflow_run.head_branch, 'builtins/') ||
+       startsWith(github.event.workflow_run.head_branch, 'examples/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      checks: read
+    steps:
+      - name: Check the pull request, then approve and merge it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          TESTED: ${{ github.event.workflow_run.head_sha }}
+          BOT: mrwens69-sync-bot[bot]
+        run: |
+          set -euo pipefail
+          later() { echo "::notice::$*: nothing to do yet"; exit 0; }
+          person() { echo "::notice::$*: left for a person"; exit 0; }
+
+          pr=$(gh api -X GET "repos/$GH_REPO/pulls" -f state=open -f head="${GITHUB_REPOSITORY_OWNER}:${BRANCH}" --jq '.[0].number // empty')
+          [ -n "$pr" ] || later "no open pull request for $BRANCH"
+          pull=$(gh api "repos/$GH_REPO/pulls/$pr")
+          field() { jq -r "$1" <<<"$pull"; }
+          base=$(field .base.ref)
+
+          [ "$(field .user.login)" = "$BOT" ] || person "#$pr was opened by $(field .user.login), not $BOT"
+          [ "$(field .head.repo.full_name)" = "$GH_REPO" ] || person "#$pr comes from another repository"
+          [ "$base" = "$(field .base.repo.default_branch)" ] || person "#$pr targets $base, not the default branch"
+          jq -e '.labels | map(.name) | index("automerge")' <<<"$pull" >/dev/null || person "#$pr is not labelled automerge"
+          [ "$(field .commits)" = 1 ] || person "#$pr has $(field .commits) commits, not the single commit of the sync"
+          sha=$(field .head.sha)
+          [ "$sha" = "$TESTED" ] || later "the head of #$pr is $sha, CI tested $TESTED"
+          author=$(gh api "repos/$GH_REPO/pulls/$pr/commits" --jq '.[0].author.login // ""')
+          [ "$author" = "$BOT" ] || person "the commit of #$pr is attributed to '${author}', not $BOT"
+
+          # CI runs on the push and on the pull request: every instance of each job must have succeeded
+          checks=$(gh api "repos/$GH_REPO/commits/$sha/check-runs?per_page=100")
+          bad=$(jq -r '[.check_runs[] | select(.status == "completed" and (.conclusion | IN("success", "skipped", "neutral") | not)) | .name] | unique | join(", ")' <<<"$checks")
+          [ -z "$bad" ] || person "checks did not succeed on $sha: $bad"
+          for job in "Linux build and tests" "macOS build and tests" "Windows build and tests" "lslcheck and lsltest on Python 3.8"; do
+            jq -e --arg n "$job" '[.check_runs[] | select(.name == $n)] | length > 0 and all(.status == "completed" and .conclusion == "success")' <<<"$checks" >/dev/null ||
+              later "CI job \"$job\" has not succeeded on $sha yet"
+          done
+
+          behind=$(gh api "repos/$GH_REPO/compare/${base}...${sha}" --jq .behind_by)
+          [ "$behind" = 0 ] || person "#$pr is $behind commit(s) behind $base, and protect-master merges only an up-to-date branch"
+
+          gh pr review "$pr" --approve --body "Safe sync, checked by sync-automerge.yml: opened by $BOT, labelled automerge, one commit attributed to the bot, head $sha tested by CI with every job green, up to date with $base."
+          gh pr merge "$pr" --rebase --match-head-commit "$sha"
+          echo "::notice::#$pr approved and merged"

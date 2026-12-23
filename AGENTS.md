@@ -24,7 +24,7 @@ personal data, credentials, or anything that belongs to a private project.
 | `test.sh` | Runs the corpus with `-A` assertion checking; a script with a `.expected` file must produce exactly that report instead. |
 | `skills/lsl-dev/` | Installable skill for Claude Code, readable by any assistant. `references/` holds the LSL facts and the error code table. |
 | `gen_error_codes.py` | Regenerates `skills/lsl-dev/references/error-codes.md` from the logger tables. |
-| `.github/workflows/` | CI on Linux, macOS and Windows, plus the Python side on Python 3.8; daily builtins and reference refresh (opens a pull request, closes the ones it supersedes); weekly refresh of the third-party corpus (`update-examples.yml`, same pattern, only when an example changed); releases when a version bump reaches master (`release.yml`, notes from `.github/release-notes.sh`); pages pushed to the GitHub wiki on demand (`wiki.yml`). |
+| `.github/workflows/` | CI on Linux, macOS and Windows, plus the Python side on Python 3.8; daily builtins and reference refresh (opens a pull request, closes the ones it supersedes); weekly refresh of the third-party corpus (`update-examples.yml`, same pattern, only when an example changed); both open their pull requests with the token of the sync GitHub App, label the safe ones `automerge`, and `sync-automerge.yml` has `github-actions[bot]` approve and merge those once CI is green; Dependabot updates of the pinned actions merged by `dependabot-auto-merge.yml`; releases when a version bump reaches master (`release.yml`, notes from `.github/release-notes.sh`); pages pushed to the GitHub wiki on demand (`wiki.yml`). |
 
 ## Build and test
 
@@ -127,7 +127,9 @@ with its importer (`python import_examples.py`, `--source` for another
 source), never by hand, and commit
 the scripts, the `.expected` files and `SOURCE.txt` together with a message
 that names the source commit. The weekly `update-examples.yml` run does it
-and opens the pull request; read its `.expected` diff and its test verdict
+and opens the pull request. When its tests passed and no `.expected` file was
+added or changed, it is labelled `automerge` and `sync-automerge.yml` merges
+it once CI is green; otherwise read its `.expected` diff and its test verdict
 before merging.
 
 ## Commits and releases

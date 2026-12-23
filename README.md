@@ -154,7 +154,11 @@ exit codes. Both get builtins that match the live grid.
   changed something and closes the older ones it supersedes; a weekly
   refresh of the wiki examples and AVsitter that does the same when an
   example changed (not when only the upstream commit did), and says in the
-  pull request how lslint and lsltest took the new code; release
+  pull request how lslint and lsltest took the new code. A dedicated GitHub
+  App opens those sync pull requests, so CI runs on them; the safe ones
+  (tests green, reference rebuilt, no new or changed lslint report on the
+  examples) are labelled `automerge`, and `sync-automerge.yml` approves and
+  merges them once CI is green, while the others wait for a person; release
   binaries for the four platforms as soon as a release pull request (a new
   version in `lsltest/_version.py`) reaches master: the workflow tags it and
   publishes, with the ChangeLog entry as release notes. The upstream CircleCI
@@ -328,8 +332,8 @@ left as it was and the script exits 3 after a warning. Exit codes: 0
 everything written, 3 builtins written and `lsl_doc.json` kept, anything
 else a failure, normally before anything was written. The daily GitHub
 Actions job does the same, opens a pull request (which says so when the
-reference was kept) and closes the older builtins pull requests it
-supersedes; when nothing else changed, the run fails instead so that the
+reference was kept, and is merged automatically once CI is green when it was
+not) and closes the older builtins pull requests it supersedes; when nothing else changed, the run fails instead so that the
 broken reference is noticed.
 
 ## Options of lslint
