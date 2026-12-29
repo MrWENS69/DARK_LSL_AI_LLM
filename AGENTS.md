@@ -138,12 +138,12 @@ before merging.
 One place per subject, so that nothing has to be corrected twice:
 
 - `README.md`: what the tool does, one example, the installation and the few
-  useful commands, the link to the wiki, the credits and the license. Nothing
-  else goes there. The output in its example is what `lslcheck` really prints:
+  useful commands, the link to the wiki, the credits (people and projects, with
+  their links: never shorten them) and the license. Nothing else goes there. The output in its example is what `lslcheck` really prints:
   run it again when a message changes.
 - The [wiki](https://github.com/MrWENS69/DARK_LSL_AI_LLM/wiki): the user
-  documentation (options, checks, codes, tests, build, automatic updates,
-  sources). Its pages are published with `wiki.yml`; clone the wiki, edit the
+  documentation (options, checks, codes, tests, build, automatic updates).
+  Its pages are published with `wiki.yml`; clone the wiki, edit the
   pages, send them as described at the top of the workflow. There is no copy
   of them in this repository.
 - `AGENTS.md`: the rules for working on the repository.
@@ -188,7 +188,7 @@ git log --oneline master..upstream/master
 git diff --stat mikelittman/master master -- '*.cc' '*.hh' '*.y' '*.l'
 ```
 
-Cherry-pick code fixes, credit them on the wiki page Sources and credits, and
+Cherry-pick code fixes, credit them in the README "Credits" section, and
 leave their builtins alone: ours come from the same lsl-definitions file
 through `update_builtins.py`.
 
