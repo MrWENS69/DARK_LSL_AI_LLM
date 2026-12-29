@@ -86,7 +86,8 @@ desktop machine until it is known to be assertion-free.
    check changes what lslint says about the third-party corpus, run
    `python import_examples.py --refresh-expected` and read the diff of the
    `.expected` files: each new report must be right.
-7. Mention the new option in `README.md`. If the check enforces an LSL rule,
+7. Document the new option on the wiki page Using lslcheck and the code on
+   Error codes (see "Documentation"). If the check enforces an LSL rule,
    state the rule in `skills/lsl-dev/SKILL.md` and source it in
    `skills/lsl-dev/references/lsl-for-ai.md`.
 8. A check that assistants should always run gets an opt-out in
@@ -132,6 +133,22 @@ added or changed, it is labelled `automerge` and `sync-automerge.yml` merges
 it once CI is green; otherwise read its `.expected` diff and its test verdict
 before merging.
 
+## Documentation
+
+One place per subject, so that nothing has to be corrected twice:
+
+- `README.md`: what the tool does, one example, the installation and the few
+  useful commands, the link to the wiki, the credits and the license. Nothing
+  else goes there. The output in its example is what `lslcheck` really prints:
+  run it again when a message changes.
+- The [wiki](https://github.com/MrWENS69/DARK_LSL_AI_LLM/wiki): the user
+  documentation (options, checks, codes, tests, build, automatic updates,
+  sources). Its pages are published with `wiki.yml`; clone the wiki, edit the
+  pages, send them as described at the top of the workflow. There is no copy
+  of them in this repository.
+- `AGENTS.md`: the rules for working on the repository.
+- `skills/lsl-dev/`: the facts about LSL and the method for assistants.
+
 ## Commits and releases
 
 - One topic per commit, imperative subject, body explains why.
@@ -156,7 +173,7 @@ before merging.
   of a series of work, not one per pull request; the owner decides when the
   minor or major number changes. A release commit sets
   `lsltest/_version.py`, adds the `ChangeLog` entry (the release notes) and
-  updates the version examples of `README.md` and `build_win64.cmd`.
+  updates the version example of `build_win64.cmd`.
 - Delete a branch once its pull request is merged.
 
 ## Keeping up with the other forks
@@ -171,7 +188,7 @@ git log --oneline master..upstream/master
 git diff --stat mikelittman/master master -- '*.cc' '*.hh' '*.y' '*.l'
 ```
 
-Cherry-pick code fixes, credit them in the README "Sources" section, and
+Cherry-pick code fixes, credit them on the wiki page Sources and credits, and
 leave their builtins alone: ours come from the same lsl-definitions file
 through `update_builtins.py`.
 

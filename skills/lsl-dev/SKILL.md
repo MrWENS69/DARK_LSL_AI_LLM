@@ -49,8 +49,8 @@ a warning.
    hand over a script you have not linted and tested.
 
 If `lslcheck` exits with code 2 and says the binary is missing, it could not
-download it: build it (`build_win64.cmd` on Windows, `make` elsewhere, see the
-repository README) or ask the human for the binary. Do not skip the lint.
+download it: build it (`build_win64.cmd` on Windows, `make` elsewhere, see
+https://github.com/MrWENS69/DARK_LSL_AI_LLM/wiki/Installation) or ask the human for the binary. Do not skip the lint.
 
 ## Rules that are not negotiable
 
