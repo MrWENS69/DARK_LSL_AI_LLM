@@ -1,0 +1,71 @@
+name: Retry without a runner
+
+# A job that waits 15 minutes without a runner is cancelled by GitHub, and its
+# run ends as failed. It happens to the macOS jobs, for hours at times. This
+# re-runs those jobs, and only them, so that a release gets its macOS zips and
+# the nightly macOS tests get their answer without anyone watching.
+#
+# It looks at a Release or macOS run as soon as it completes, and once an hour
+# at the latest run of each, in case GitHub did not wake it for a run that it
+# re-ran itself. A run is retried only when it ended as "failure" while no job
+# really failed: every job that did not succeed was cancelled before a runner
+# took it (runner_id 0), or skipped because of that. A run cancelled by a
+# person ends as "cancelled" and is left alone, and so is a test that fails.
+# After 24 tries the run stays red.
+
+on:
+  workflow_run:
+    workflows: [Release, macOS]
+    types: [completed]
+  schedule:
+    - cron: "23 * * * *"
+
+permissions: {}
+
+concurrency:
+  group: retry-without-a-runner
+
+jobs:
+  retry:
+    name: Re-run the jobs that found no runner
+    if: >-
+      github.repository == 'MrWENS69/DARK_LSL_AI_LLM' &&
+      (github.event_name == 'schedule' || github.event.workflow_run.conclusion == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Re-run them when nothing else failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/actions"
+
+          retry() {
+            local run jobs try failed waiting
+            run=$(gh api "$api/runs/$1")
+            if [ "$(jq -r '"\(.status) \(.conclusion)"' <<<"$run")" != "completed failure" ]; then
+              echo "run $1: nothing to retry"; return
+            fi
+            try=$(jq -r .run_attempt <<<"$run")
+            jobs=$(gh api "$api/runs/$1/attempts/$try/jobs?per_page=100")
+            failed=$(jq -r '[.jobs[] | select((.conclusion | IN("success", "skipped", "neutral") | not) and (.conclusion != "cancelled" or .runner_id != 0)) | .name] | join(", ")' <<<"$jobs")
+            waiting=$(jq -r '[.jobs[] | select(.conclusion == "cancelled" and .runner_id == 0) | .name] | join(", ")' <<<"$jobs")
+            if [ -n "$failed" ]; then echo "::notice::run $1 not retried, a job really failed: $failed"; return; fi
+            if [ -z "$waiting" ]; then echo "::notice::run $1 not retried, no job was waiting for a runner"; return; fi
+            if [ "$try" -ge 24 ]; then echo "::warning::run $1 found no runner after $try tries, giving up: $waiting"; return; fi
+            gh api -X POST "$api/runs/$1/rerun-failed-jobs" > /dev/null
+            echo "::notice::run $1, try $try found no runner for: $waiting. Re-run started"
+          }
+
+          if [ -n "$RUN" ]; then
+            retry "$RUN"
+          else
+            for workflow in release.yml macos.yml; do
+              latest=$(gh api "$api/workflows/$workflow/runs?per_page=1" --jq '.workflow_runs[0].id // empty')
+              if [ -n "$latest" ]; then retry "$latest"; fi
+            done
+          fi
