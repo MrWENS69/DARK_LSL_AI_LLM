@@ -18,8 +18,8 @@ name: Release
 # which creates the release if needed, attaches the zips, and rewrites
 # SHA256SUMS.txt from every zip on the release and the notes with the
 # platforms still being built. Until its zip is there, lslcheck on a platform
-# keeps its cached binary. A cancelled build is re-run on its own, and its
-# publish job follows it.
+# keeps its cached binary. A build that found no runner is re-run by
+# retry.yml, and its publish job follows it.
 
 on:
   push:
@@ -115,6 +115,7 @@ jobs:
     needs: tag
     if: needs.tag.outputs.release == 'true'
     strategy:
+      fail-fast: false         # one macOS runner missing must not cancel the other build
       matrix:
         include:
           - runner: macos-latest
