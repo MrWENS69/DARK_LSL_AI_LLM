@@ -1,7 +1,14 @@
 name: CI
 
+# Pull requests and master only: with every push too, a branch with a pull
+# request was tested twice on the same commit, and each run waits for one of
+# GitHub's scarce macOS runners. A branch without a pull request is tested by
+# hand (workflow_dispatch).
+
 on:
   push:
+    branches:
+      - master
   pull_request:
   workflow_dispatch:
 

@@ -72,7 +72,7 @@ jobs:
           author=$(gh api "repos/$GH_REPO/pulls/$pr/commits" --jq '.[0].author.login // ""')
           [ "$author" = "$BOT" ] || person "the commit of #$pr is attributed to '${author}', not $BOT"
 
-          # CI runs on the push and on the pull request: every instance of each job must have succeeded
+          # a job can appear more than once on a commit (CI started by hand too): every instance must have succeeded
           checks=$(gh api "repos/$GH_REPO/commits/$sha/check-runs?per_page=100")
           bad=$(jq -r '[.check_runs[] | select(.status == "completed" and (.conclusion | IN("success", "skipped", "neutral") | not)) | .name] | unique | join(", ")' <<<"$checks")
           [ -z "$bad" ] || person "checks did not succeed on $sha: $bad"
