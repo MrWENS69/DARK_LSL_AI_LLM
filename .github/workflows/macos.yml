@@ -1,0 +1,72 @@
+name: macOS
+
+# GitHub's macOS runners are scarce: a job that finds none is cancelled after
+# 15 minutes. So pull requests do not ask for one; the macOS build and tests
+# run once a night on master instead, only when master has a commit they have
+# not passed on yet, and by hand on any branch (workflow_dispatch). A release
+# always builds and tests on macOS before it publishes its macOS zips.
+# retry.yml re-runs the job when no runner was found.
+
+on:
+  schedule:
+    - cron: "43 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  needed:
+    name: Is there something new to test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      checks: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          run=true
+          if [ "$EVENT" = schedule ]; then
+            passed=$(gh api -X GET "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" -f check_name="macOS build and tests" \
+              --jq '[.check_runs[] | select(.conclusion == "success")] | length')
+            if [ "$passed" -gt 0 ]; then
+              run=false
+              echo "::notice::the macOS tests already passed on $GITHUB_SHA"
+            fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+  macos:
+    needs: needed
+    if: needs.needed.outputs.run == 'true'
+    name: macOS build and tests
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install flex and bison
+        run: brew install flex bison
+      - name: Build
+        run: |
+          export PATH="/opt/homebrew/opt/bison/bin:/opt/homebrew/opt/flex/bin:/usr/local/opt/bison/bin:/usr/local/opt/flex/bin:$PATH"
+          make DEBUG= BUILD_VERSION_NUMBER=ci-${GITHUB_SHA::7}
+      - name: Test corpus
+        run: sh test.sh
+      - name: Front end tests, lsltest, skill templates
+        run: |
+          python3 -m unittest -v test_lslcheck test_lsltest test_update_builtins test_import_examples
+          python3 lslcheck.py --strict scripts/test1.lsl scripts/globals.lsl
+          python3 lslcheck.py --strict skills/lsl-dev/templates
+          python3 -m lsltest skills/lsl-dev/templates/tests
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lslint-macos
+          path: lslint

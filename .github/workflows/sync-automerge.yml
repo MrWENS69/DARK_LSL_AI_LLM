@@ -76,7 +76,7 @@ jobs:
           checks=$(gh api "repos/$GH_REPO/commits/$sha/check-runs?per_page=100")
           bad=$(jq -r '[.check_runs[] | select(.status == "completed" and (.conclusion | IN("success", "skipped", "neutral") | not)) | .name] | unique | join(", ")' <<<"$checks")
           [ -z "$bad" ] || person "checks did not succeed on $sha: $bad"
-          for job in "Linux build and tests" "macOS build and tests" "Windows build and tests" "lslcheck and lsltest on Python 3.8"; do
+          for job in "Linux build and tests" "Windows build and tests" "lslcheck and lsltest on Python 3.8"; do
             jq -e --arg n "$job" '[.check_runs[] | select(.name == $n)] | length > 0 and all(.status == "completed" and .conclusion == "success")' <<<"$checks" >/dev/null ||
               later "CI job \"$job\" has not succeeded on $sha yet"
           done

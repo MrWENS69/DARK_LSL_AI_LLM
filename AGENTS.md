@@ -24,7 +24,7 @@ personal data, credentials, or anything that belongs to a private project.
 | `test.sh` | Runs the corpus with `-A` assertion checking; a script with a `.expected` file must produce exactly that report instead. |
 | `skills/lsl-dev/` | Installable skill for Claude Code, readable by any assistant. `references/` holds the LSL facts and the error code table. |
 | `gen_error_codes.py` | Regenerates `skills/lsl-dev/references/error-codes.md` from the logger tables. |
-| `.github/workflows/` | CI on Linux, macOS and Windows, plus the Python side on Python 3.8; daily builtins and reference refresh (opens a pull request, closes the ones it supersedes); weekly refresh of the third-party corpus (`update-examples.yml`, same pattern, only when an example changed); both open their pull requests with the token of the sync GitHub App, label the safe ones `automerge`, and `sync-automerge.yml` has `github-actions[bot]` approve and merge those once CI is green; Dependabot updates of the pinned actions merged by `dependabot-auto-merge.yml`; releases when a version bump reaches master (`release.yml`, notes from `.github/release-notes.sh`, each platform published as soon as it is built by `.github/publish-release.sh`); pages pushed to the GitHub wiki on demand (`wiki.yml`). |
+| `.github/workflows/` | CI on Linux and Windows, plus the Python side on Python 3.8, for every pull request and on master; the same build and tests on macOS once a night (`macos.yml`, GitHub's macOS runners being scarce); re-run of the macOS jobs that found no runner (`retry.yml`); daily builtins and reference refresh (opens a pull request, closes the ones it supersedes); weekly refresh of the third-party corpus (`update-examples.yml`, same pattern, only when an example changed); both open their pull requests with the token of the sync GitHub App, label the safe ones `automerge`, and `sync-automerge.yml` has `github-actions[bot]` approve and merge those once CI is green; Dependabot updates of the pinned actions merged by `dependabot-auto-merge.yml`; releases when a version bump reaches master (`release.yml`, notes from `.github/release-notes.sh`, each platform published as soon as it is built by `.github/publish-release.sh`); pages pushed to the GitHub wiki on demand (`wiki.yml`). |
 
 ## Build and test
 
@@ -166,7 +166,8 @@ One place per subject, so that nothing has to be corrected twice:
   `.github/publish-release.sh` right after their build, which creates the
   release if needed, attaches the zips and rewrites `SHA256SUMS.txt` from
   every zip on the release, repeating while another platform's zips arrive.
-  Re-run a cancelled build on its own; its publish job follows. A tag
+  `retry.yml` re-runs a build that found no runner, and its publish job
+  follows. A tag
   pushed by hand works too. `lslcheck.py` downloads from there, so the asset
   names (`lslint_<tag>_<platform>.zip`) are a contract.
 - Numbering and rhythm: patch releases (v1.6.1, v1.6.2...), one at the end

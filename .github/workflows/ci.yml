@@ -1,9 +1,9 @@
 name: CI
 
 # Pull requests and master only: with every push too, a branch with a pull
-# request was tested twice on the same commit, and each run waits for one of
-# GitHub's scarce macOS runners. A branch without a pull request is tested by
-# hand (workflow_dispatch).
+# request was tested twice on the same commit. A branch without a pull request
+# is tested by hand (workflow_dispatch). macOS is tested once a night, see
+# macos.yml.
 
 on:
   push:
@@ -45,33 +45,6 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lslint-linux64
-          path: lslint
-
-  macos:
-    name: macOS build and tests
-    runs-on: macos-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install flex and bison
-        run: brew install flex bison
-      - name: Build
-        run: |
-          export PATH="/opt/homebrew/opt/bison/bin:/opt/homebrew/opt/flex/bin:/usr/local/opt/bison/bin:/usr/local/opt/flex/bin:$PATH"
-          make DEBUG= BUILD_VERSION_NUMBER=ci-${GITHUB_SHA::7}
-      - name: Test corpus
-        run: sh test.sh
-      - name: Front end tests, lsltest, skill templates
-        run: |
-          python3 -m unittest -v test_lslcheck test_lsltest test_update_builtins test_import_examples
-          python3 lslcheck.py --strict scripts/test1.lsl scripts/globals.lsl
-          python3 lslcheck.py --strict skills/lsl-dev/templates
-          python3 -m lsltest skills/lsl-dev/templates/tests
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: lslint-macos
           path: lslint
 
   python38:
