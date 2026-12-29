@@ -80,18 +80,51 @@ Everything else is in the **[wiki](https://github.com/MrWENS69/DARK_LSL_AI_LLM/w
 [writing tests](https://github.com/MrWENS69/DARK_LSL_AI_LLM/wiki/Using-lsltest),
 [building from source](https://github.com/MrWENS69/DARK_LSL_AI_LLM/wiki/Installation),
 [automatic updates](https://github.com/MrWENS69/DARK_LSL_AI_LLM/wiki/Builtins-and-automatic-updates),
-[contributing](https://github.com/MrWENS69/DARK_LSL_AI_LLM/wiki/Contributing),
-[sources and related projects](https://github.com/MrWENS69/DARK_LSL_AI_LLM/wiki/Sources-and-credits).
+[contributing](https://github.com/MrWENS69/DARK_LSL_AI_LLM/wiki/Contributing).
 
 ## Credits
 
-Original `lslint` by masa, Doran Zemlja and the W-Hat crew. Later work by
-Makopoppo (nmake support, `-p`), Xenhat (VS2015 support) and Sei-Lisa (Mono
-mode, switch and lazy lists, god mode, many fixes). AI-assisted edition by
-Wens Darkheart / Dark Creations.
+`lslint` exists thanks to the people below. This fork only builds on their work.
 
-Special thanks: Strife Onizuka, Howie Lament, Cory Linden, Huns Valen,
-Doran Zemlja / Adam Wozniak. Shout outs: Daniel Linden, Bakuzelas Khan,
+**The people who wrote it**
+
+- **masa**, **Doran Zemlja / Adam Wozniak** ([awozniak](https://github.com/awozniak))
+  and the **W-Hat crew**: the original `lslint`, published in
+  [pclewis/lslint](https://github.com/pclewis/lslint).
+- **[Makopoppo](https://github.com/Makopo)**: nmake support, `-p`, and
+  [Makopo/lslint](https://github.com/Makopo/lslint), the upstream this fork
+  tracks. Fixes that make sense for everybody are offered back there.
+- **[Sei-Lisa](https://github.com/Sei-Lisa)**: Mono mode, switch and lazy
+  lists, god mode, many fixes ([Sei-Lisa/lslint](https://github.com/Sei-Lisa/lslint)),
+  and two more tools of the LSL world:
+  [kwdb](https://github.com/Sei-Lisa/kwdb), the keyword database that fed
+  `builtins.txt` for years, retired in September 2026 in favour of
+  lsl-definitions, and
+  [LSL-PyOptimizer](https://github.com/Sei-Lisa/LSL-PyOptimizer), an optimizer
+  that goes well with this linter.
+- **[Xenhat](https://github.com/XenHat)**: Visual Studio 2015 support.
+- **[mikelittman](https://github.com/mikelittman/lslint)**: an active fork, the
+  first to take the builtins from lsl-definitions with daily updates and to
+  move the CI to GitHub Actions. Taken from it: the `fabs()` fix in the
+  float-to-string conversion, the macOS CI job and the daily cadence.
+- **Wens Darkheart / Dark Creations**: the AI-assisted edition, `lslcheck`,
+  `lsltest` and the skill.
+
+**The projects it relies on**
+
+- [secondlife/lsl-definitions](https://github.com/secondlife/lsl-definitions):
+  Linden Lab's official description of LSL. Everything the linter knows about
+  functions, events and constants comes from there.
+- [secondlife/create](https://github.com/secondlife/create): Linden Lab's
+  documentation site ([create.secondlife.com](https://create.secondlife.com)),
+  the source of the examples and notes of `lslcheck --doc`.
+- [Second Life wiki, LSL Portal](https://wiki.secondlife.com/wiki/LSL_Portal)
+  and everybody who wrote it: the source of the facts in the skill.
+- [AVsitter](https://github.com/AVsitter/AVsitter): the open-source furniture
+  and animation scripts the linter is tested on.
+
+**Special thanks**: Strife Onizuka, Howie Lament, Cory Linden, Huns Valen,
+Doran Zemlja / Adam Wozniak. **Shout outs**: Daniel Linden, Bakuzelas Khan,
 One Song, Otacon Falcone, Shokra Patel.
 
 ## License
